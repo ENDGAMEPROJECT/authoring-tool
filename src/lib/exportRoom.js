@@ -1,0 +1,236 @@
+/**
+ * Export a distributable room.
+ *
+ * Two targets, one content bundle:
+ *   standalone — engine + content/, drop it on any static host
+ *   escapp     — the same plus the Escapp client and its config
+ *
+ * The engine is never built here. It is a pre-built artifact vendored from the
+ * ER2 repo (`npm run sync-engine`), which is why this tool needs no backend and
+ * no Node at export time.
+ */
+import JSZip from 'jszip';
+import { schema, files, pathFor, visibleFields, get, activeRoomId } from './schema.js';
+import { engineUrl } from './rooms.js';
+import { escappSolutions } from './escappSolutions.js';
+import { escapeRoomJson, webappZipPrefix, attachmentZipPath, importTxt, makeFileId } from './escappRoom.js';
+
+/**
+ * Load the vendored engine build lazily — it is several MB, so it is fetched
+ * only when someone actually exports.
+ */
+/**
+ * Each platform ships its own engine around the same content bundle. For ECHO
+ * the Escapp build is a different application entirely: Escapp owns identity,
+ * the timer and puzzle verification there, and it carries no xAPI at all.
+ */
+async function loadEngineZip(target) {
+  const url = engineUrl(activeRoomId, target);
+  if (!url) {
+    throw new Error(
+      `No ${target} engine vendored for "${activeRoomId}". Run \`npm run sync-engine -- --room ${activeRoomId}\`.`
+    );
+  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Could not read the ${target} engine build.`);
+  return JSZip.loadAsync(await res.arrayBuffer());
+}
+
+export async function exportRoom(project, { target = 'standalone' } = {}) {
+  const zip = new JSZip();
+  const langs = project.manifest.languages ?? ['en'];
+
+  // 0. Where the app lives in the archive.
+  //    standalone: at the root, so the ZIP is the site.
+  //    escapp:     inside the web app asset folder of a full escape room,
+  //                because the ZIP is an escape room, not a site.
+  const escapp = target === 'escapp';
+  const appFileId = escapp ? makeFileId() : null;
+  const appRoot = escapp ? zip.folder(webappZipPrefix(appFileId)) : zip;
+
+  const engine = await loadEngineZip(target);
+  await Promise.all(
+    Object.values(engine.files)
+      .filter((e) => !e.dir)
+      .map(async (e) => appRoot.file(e.name, await e.async('uint8array')))
+  );
+
+  // 1. Content bundle, under content/ so the engine can fetch it at runtime.
+  const content = appRoot.folder('content');
+  content.file('room.json', JSON.stringify(project.manifest, null, 2));
+  for (const file of files) {
+    const data = project.content[file.id];
+    if (data == null) continue;
+    if (file.path.includes('{lang}')) {
+      for (const lang of langs) {
+        content.file(pathFor(file, lang), JSON.stringify(data[lang] ?? [], null, 2));
+      }
+    } else {
+      content.file(file.path, JSON.stringify(data, null, 2));
+    }
+  }
+  for (const [name, blob] of Object.entries(project.media)) {
+    content.file(`media/${name}`, blob);
+  }
+
+  // 2. Deployment config — standalone only. An Escapp room is configured by
+  //    Escapp: the server injects window.ESCAPP_APP_SETTINGS (endpoint and
+  //    locale) when it serves the app, the app declares its own linked puzzle
+  //    ids, and Escapp records all progress, so there is nothing to write.
+  if (target !== 'escapp') {
+    const chosen = { ...project.config, platform: target };
+    const config = { platform: target, engineVersion: schema.engine.minEngineVersion };
+    for (const f of visibleFields(schema.deploymentConfig.fields, chosen)) {
+      const v = get(chosen, f.name);
+      if (v != null && v !== '') setDotted(config, f.name, v);
+    }
+    if (!config.xapi?.endpoint || !config.xapi?.auth) delete config.xapi;
+    zip.file('config.json', JSON.stringify(config, null, 2));
+    zip.file('config.example.json', JSON.stringify(exampleConfig(), null, 2));
+
+    // SPA host rules, so the zip works on Netlify and GitHub Pages unchanged.
+    zip.file('_redirects', '/*  /index.html  200\n');
+  }
+
+  // 3. For Escapp, the room definition itself: puzzles, their solutions and
+  //    their hints, so an import needs no manual setup.
+  if (escapp) {
+    const solutions = escappSolutions(project);
+    const appName = String(project.manifest.id || 'ECHO');
+
+    // Room thumbnail for Escapp's listing.
+    const thumb = await loadThumbnail();
+    const thumbnailName = thumb ? `${appFileId}.png` : null;
+    if (thumb) zip.file(attachmentZipPath(thumbnailName), thumb);
+
+    zip.file('escape-room.json',
+      JSON.stringify(escapeRoomJson(project, solutions, { fileId: appFileId, appName, thumbnailName }), null, 2));
+    zip.file('README.txt', importTxt(project, solutions, appFileId));
+  } else {
+    zip.file('README.txt', readmeTxt(project, target));
+  }
+
+  // 4. Credits page from the provenance recorded per asset.
+  appRoot.file('credits.html', creditsHtml(project));
+
+  return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+}
+
+/** Catalogue thumbnail; the project mark unless the room supplies its own. */
+async function loadThumbnail() {
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}brand/endgame-dark.png`);
+    return res.ok ? await res.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
+}
+
+function setDotted(obj, dotted, value) {
+  const keys = dotted.split('.');
+  const last = keys.pop();
+  let cur = obj;
+  for (const k of keys) cur = (cur[k] ??= {});
+  cur[last] = value;
+}
+
+function exampleConfig() {
+  const out = {};
+  for (const f of schema.deploymentConfig.fields) {
+    const keys = f.name.split('.');
+    let cur = out;
+    while (keys.length > 1) cur = (cur[keys.shift()] ??= {});
+    cur[keys[0]] = f.default ?? (f.type === 'url' ? '' : f.type === 'secret' ? '' : null);
+  }
+  return out;
+}
+
+function creditsHtml(project) {
+  const rows = (project.content.credits ?? [])
+    .map((c) => `<tr><td>${esc(c.asset)}</td><td>${esc(c.source)}</td><td>${esc(c.licence)}</td><td>${esc(c.attribution)}</td></tr>`)
+    .join('\n');
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Media credits</title>
+<style>body{font:16px/1.5 system-ui;margin:2rem auto;max-width:60rem;padding:0 1rem}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ddd;padding:.5rem;text-align:left;vertical-align:top}
+@media(prefers-color-scheme:dark){body{background:#111;color:#eee}td,th{border-color:#333}}</style></head>
+<body><h1>Media credits</h1>
+<p>Room: ${esc(localised(project.manifest.title, project.manifest.defaultLanguage))}</p>
+<table><thead><tr><th>Asset</th><th>Source</th><th>Licence</th><th>Attribution</th></tr></thead>
+<tbody>${rows || '<tr><td colspan="4">No credits recorded.</td></tr>'}</tbody></table>
+<p><small>All accounts, posts and events in this escape room are fictional.</small></p>
+</body></html>`;
+}
+
+function readmeTxt(project, target) {
+  if (target === 'escapp') {
+    return `${localised(project.manifest.title, project.manifest.defaultLanguage)}
+Generated by the ECHO Escape Room Editor.
+
+HOW TO USE
+  Upload this ZIP to your Escapp escape room as the puzzle application.
+  index.html is at the ZIP root, which is the shape Escapp expects.
+
+  Escapp injects the endpoint and locale when it serves the app, so there
+  is nothing to configure in this bundle. The app declares its own linked
+  puzzle ids (1-5).
+
+PUZZLE SOLUTIONS
+  Create 5 puzzles in Escapp and set their solutions to the values shown
+  in the editor's Deployment panel. They derive from this room's content,
+  so re-check them after editing statements, accounts or cases.
+
+LEARNING ANALYTICS
+  Handled by Escapp. There is no LRS to configure and no xAPI in this build.
+
+VIDEO
+  Referenced by URL, not bundled, so the room needs internet access.
+  URLs are in content/room.json under "video".
+
+EDITING
+  Re-open this ZIP in the room editor to keep working on it.
+
+ABOUT
+  Built with the ECHO Escape Room Editor, part of the ENDGAME project.
+  Project:         https://endgameproject.github.io/
+  Original room:   https://endgameproject.github.io/ECHO/
+  Co-funded by the European Union.
+`;
+  }
+
+  return `${localised(project.manifest.title, project.manifest.defaultLanguage)}
+Generated by the ECHO Escape Room Editor.
+
+HOW TO HOST
+  Unzip anywhere a static web server can reach and open index.html.
+  Paths are relative, so a subdirectory works without reconfiguration.
+  If your host cannot rewrite unknown paths to index.html, set
+  "router": "hash" in config.json (needed for Moodle and USB delivery).
+
+LEARNING ANALYTICS
+  Optional. Reporting is OFF unless you fill in both xapi.endpoint and
+  xapi.auth in config.json. See config.example.json.
+  Note: anything in config.json is visible to players. Use a write-only
+  LRS key, never an administrative one.
+
+VIDEO
+  Videos are referenced by URL, not bundled, so this room needs internet
+  access to play them. URLs are in content/room.json under "video".
+
+EDITING
+  Re-open this zip in the room editor to keep working on it.
+
+ABOUT
+  Built with the ECHO Escape Room Editor, part of the ENDGAME project.
+  Project:         https://endgameproject.github.io/
+  Original room:   https://endgameproject.github.io/ECHO/
+  Co-funded by the European Union.
+
+TARGET: ${target}
+`;
+}
+
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const localised = (v, lang) => (v && typeof v === 'object' ? v[lang] ?? Object.values(v)[0] : v) ?? 'Untitled room';
+
+export { loadEngineZip };

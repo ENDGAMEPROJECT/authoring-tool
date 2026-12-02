@@ -1,0 +1,481 @@
+{
+  "schemaVersion": "0.2.0",
+  "_source": "DRAFT for Last Chance (ENDGAMEPROJECT/lastchance), derived from the repo: src/i18n/locales/*.js (the dictionary, generated from the translation Sheet), src/game/gameData.js (CODES), src/game/settings.js (timerMinutes) and src/game/testItems.js (which option is correct). Source of truth becomes that repo's content/schema.json once its Phase 0 lands.",
+  "_scope": "Last Chance keeps every display string in one dictionary per language — node titles, item names, character names, hints, room copy and the test questions all live there. What is NOT in the dictionary and still matters to a teacher: the four puzzle codes, the countdown, and which test option is correct. Everything else in src/game (keypad layouts, character art boxes, the node graph, roulette geometry) is engine structure, not content.",
+  "engine": {
+    "repo": "ENDGAMEPROJECT/lastchance",
+    "minEngineVersion": "0.1.0"
+  },
+  "media": {
+    "images": {
+      "bundle": true,
+      "format": "webp",
+      "stripMetadata": true,
+      "profiles": {
+        "avatar": {
+          "maxEdge": 512,
+          "quality": 0.82
+        },
+        "scene": {
+          "maxEdge": 1280,
+          "quality": 0.8
+        },
+        "post": {
+          "maxEdge": 1280,
+          "quality": 0.8
+        },
+        "branding": {
+          "maxEdge": 512,
+          "quality": 0.9
+        }
+      }
+    },
+    "video": {
+      "bundle": false,
+      "mode": "url"
+    }
+  },
+  "manifest": {
+    "path": "room.json",
+    "fields": [
+      {
+        "name": "id",
+        "type": "slug",
+        "required": true,
+        "help": "Stable room id. Used to namespace xAPI activity ids."
+      },
+      {
+        "name": "title",
+        "type": "text",
+        "required": true,
+        "localized": true
+      },
+      {
+        "name": "description",
+        "type": "longtext",
+        "localized": true
+      },
+      {
+        "name": "author",
+        "type": "text"
+      },
+      {
+        "name": "languages",
+        "type": "languageList",
+        "required": true,
+        "default": [
+          "en"
+        ]
+      },
+      {
+        "name": "defaultLanguage",
+        "type": "languageRef",
+        "required": true,
+        "default": "en"
+      },
+      {
+        "name": "timer.durationMs",
+        "type": "duration",
+        "required": true,
+        "default": 2400000,
+        "help": "The offer countdown. settings.timerMinutes in the engine; the story text quotes it, so both move together."
+      },
+      {
+        "name": "branding.logo",
+        "type": "image",
+        "profile": "branding"
+      },
+      {
+        "name": "xapi.activityIdBase",
+        "type": "url",
+        "required": true,
+        "help": "Must be unique per room or statements from different rooms collide in the LRS."
+      }
+    ],
+    "rules": [
+      {
+        "kind": "sublistOf",
+        "field": "defaultLanguage",
+        "of": "languages",
+        "message": "Default language must be one of the room languages."
+      }
+    ]
+  },
+  "files": [
+    {
+      "id": "locales",
+      "title": "Game text",
+      "path": "locales/{lang}.json",
+      "layout": "parallel",
+      "shape": "tree",
+      "help": "The whole dictionary: node titles, item names, character names, hints, room copy and the test questions. Generated in the repo from the translation Sheet.",
+      "rules": [
+        {
+          "kind": "sameKeysAcrossLanguages",
+          "message": "Some keys are missing a translation."
+        }
+      ]
+    },
+    {
+      "id": "codes",
+      "title": "Puzzle codes",
+      "path": "codes.json",
+      "layout": "parallel",
+      "shape": "array",
+      "idField": "id",
+      "help": "The codes players enter. Language-independent by design, so one value serves every locale.",
+      "fields": [
+        {
+          "name": "id",
+          "type": "slug",
+          "required": true,
+          "unique": true
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "required": true,
+          "help": "Which puzzle this code opens."
+        },
+        {
+          "name": "value",
+          "type": "text",
+          "required": true,
+          "help": "What the player must enter."
+        }
+      ],
+      "rules": [
+        {
+          "kind": "minCount",
+          "min": 1,
+          "message": "A room needs at least one code."
+        }
+      ]
+    },
+    {
+      "id": "testItems",
+      "title": "Pre/post-test answers",
+      "path": "test-items.json",
+      "layout": "parallel",
+      "shape": "array",
+      "idField": "slug",
+      "help": "The same items are asked before and after, which is what makes the pair comparable. The wording lives in the dictionary under story.rounds; only the correct option and its analytics slugs live here.",
+      "fields": [
+        {
+          "name": "slug",
+          "type": "slug",
+          "required": true,
+          "unique": true,
+          "help": "Stable analytics id — never changes with language."
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": true,
+          "help": "English label for analytics, not shown to players."
+        },
+        {
+          "name": "correct",
+          "type": "enum",
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "required": true
+        },
+        {
+          "name": "options",
+          "type": "keyMap",
+          "keys": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "help": "A slug per option naming the reasoning it represents, so reordering the options does not change the analytics."
+        }
+      ],
+      "rules": [
+        {
+          "kind": "minCount",
+          "min": 1,
+          "message": "The pre/post-test needs at least one item."
+        }
+      ]
+    },
+    {
+      "id": "credits",
+      "title": "Media credits",
+      "path": "credits.json",
+      "layout": "parallel",
+      "shape": "array",
+      "idField": "asset",
+      "help": "Provenance for every image the room uses.",
+      "fields": [
+        {
+          "name": "asset",
+          "type": "imageRef",
+          "required": true,
+          "unique": true
+        },
+        {
+          "name": "source",
+          "type": "text"
+        },
+        {
+          "name": "licence",
+          "type": "text"
+        },
+        {
+          "name": "attribution",
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "title": "Room",
+      "items": [
+        {
+          "panel": "manifest",
+          "title": "Room settings"
+        },
+        {
+          "file": "locales",
+          "subtree": "welcome",
+          "title": "Welcome screen"
+        },
+        {
+          "file": "locales",
+          "subtree": "names",
+          "title": "Character names"
+        },
+        {
+          "file": "locales",
+          "subtree": "intro",
+          "title": "Intro & portal"
+        },
+        {
+          "file": "locales",
+          "subtree": "map",
+          "title": "Map"
+        },
+        {
+          "file": "locales",
+          "subtree": "items",
+          "title": "Inventory items"
+        },
+        {
+          "file": "locales",
+          "title": "All game text"
+        }
+      ]
+    },
+    {
+      "title": "Pre / post-test",
+      "items": [
+        {
+          "file": "locales",
+          "subtree": "story",
+          "title": "Questions"
+        },
+        {
+          "file": "testItems",
+          "title": "Correct answers"
+        }
+      ]
+    },
+    {
+      "title": "District 1 · Link District",
+      "items": [
+        {
+          "file": "locales",
+          "subtree": "rooms.link",
+          "title": "Room text"
+        },
+        {
+          "file": "locales",
+          "subtree": "hints.room.link",
+          "title": "Hints"
+        }
+      ]
+    },
+    {
+      "title": "Corridor · Roulette",
+      "items": [
+        {
+          "file": "locales",
+          "subtree": "rooms.roulette",
+          "title": "Room text"
+        },
+        {
+          "file": "locales",
+          "subtree": "hints.room.rouletteInvestigation",
+          "title": "Hints"
+        }
+      ]
+    },
+    {
+      "title": "District 2 · Influencer Avenue",
+      "items": [
+        {
+          "file": "locales",
+          "subtree": "rooms.influencer",
+          "title": "Room text"
+        },
+        {
+          "file": "locales",
+          "subtree": "hints.room.influencer",
+          "title": "Hints"
+        }
+      ]
+    },
+    {
+      "title": "District 3 · Algorithm Control Room",
+      "items": [
+        {
+          "file": "locales",
+          "subtree": "rooms.algorithm",
+          "title": "Room text"
+        },
+        {
+          "file": "locales",
+          "subtree": "hints.room.algorithm",
+          "title": "Hints"
+        }
+      ]
+    },
+    {
+      "title": "Corridor · Ads",
+      "items": [
+        {
+          "file": "locales",
+          "subtree": "rooms.ads",
+          "title": "Room text"
+        },
+        {
+          "file": "locales",
+          "subtree": "hints.room.ads",
+          "title": "Hints"
+        }
+      ]
+    },
+    {
+      "title": "District 4 · Persuasion Lab",
+      "items": [
+        {
+          "file": "locales",
+          "subtree": "rooms.persuasion",
+          "title": "Room text"
+        },
+        {
+          "file": "locales",
+          "subtree": "hints.room.persuasion",
+          "title": "Hints"
+        }
+      ]
+    },
+    {
+      "title": "Codes & ending",
+      "items": [
+        {
+          "file": "codes",
+          "title": "Puzzle codes"
+        },
+        {
+          "file": "locales",
+          "subtree": "end",
+          "title": "Win / lose"
+        },
+        {
+          "file": "locales",
+          "subtree": "escapeRoomEnd",
+          "title": "After the room"
+        },
+        {
+          "file": "locales",
+          "subtree": "survey",
+          "title": "Survey"
+        }
+      ]
+    },
+    {
+      "title": "Publishing",
+      "items": [
+        {
+          "file": "credits",
+          "title": "Media credits"
+        },
+        {
+          "panel": "config",
+          "title": "Deployment"
+        }
+      ]
+    }
+  ],
+  "deploymentConfig": {
+    "path": "config.json",
+    "_note": "NOT content. Written at deploy time, never shared with the room bundle, because it can hold secrets.",
+    "fields": [
+      {
+        "name": "platform",
+        "type": "enum",
+        "options": [
+          "standalone",
+          "escapp"
+        ],
+        "default": "standalone",
+        "required": true,
+        "help": "Standalone rooms are self-hosted. Escapp rooms are served and embedded by an Escapp instance."
+      },
+      {
+        "name": "router",
+        "type": "enum",
+        "options": [
+          "history",
+          "hash"
+        ],
+        "default": "history",
+        "showIf": {
+          "platform": "standalone"
+        },
+        "help": "Use 'hash' for Moodle, plain file servers or USB-stick delivery."
+      },
+      {
+        "name": "xapi.endpoint",
+        "type": "url",
+        "required": false,
+        "showIf": {
+          "platform": "standalone"
+        },
+        "help": "Optional. Leave empty for no learning-analytics reporting at all."
+      },
+      {
+        "name": "xapi.auth",
+        "type": "secret",
+        "required": false,
+        "showIf": {
+          "platform": "standalone"
+        },
+        "help": "Base64 key:secret. Visible to anyone who opens the deployed room — use a write-only LRS key."
+      }
+    ],
+    "rules": [
+      {
+        "kind": "allOrNothing",
+        "fields": [
+          "xapi.endpoint",
+          "xapi.auth"
+        ],
+        "message": "Provide both an LRS endpoint and credentials, or neither. Neither means reporting is simply off."
+      },
+      {
+        "kind": "requiredIf",
+        "message": "Required for the selected platform."
+      }
+    ]
+  }
+}

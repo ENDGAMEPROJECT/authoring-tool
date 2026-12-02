@@ -1,0 +1,25 @@
+{
+  "name": "er2-authoring-tool",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Browser-only authoring tool for ECHO escape rooms (SocialMediaER2). Produces self-hostable and Escapp-ready room bundles.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "sync-engine": "node scripts/sync-engine.mjs",
+    "check-engine": "node scripts/sync-engine.mjs --check",
+    "build-template": "node scripts/build-template.mjs"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "jszip": "^3.10.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.1.2",
+    "vite": "^7.3.1"
+  }
+}

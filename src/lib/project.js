@@ -1,0 +1,142 @@
+/**
+ * The project file.
+ *
+ * A project is a zip, and it is *the same zip shape* the editor can re-open.
+ * Export must never be a one-way door: a teacher who emails a room to a
+ * colleague has also emailed them an editable project.
+ *
+ *   room.json, locales/…, accounts/…, …   the content bundle
+ *   media/<name>.webp                      bundled images
+ *   .editor/project.json                   editor-only metadata (schema version)
+ */
+import JSZip from 'jszip';
+import { schema, files, isParallel, pathFor, activeRoomId } from './schema.js';
+
+const EDITOR_META = '.editor/project.json';
+
+export function emptyProject(languages = ['en']) {
+  const manifest = {};
+  for (const f of schema.manifest.fields) {
+    if (f.default !== undefined) set(manifest, f.name, structuredClone(f.default));
+  }
+  manifest.languages = languages;
+  manifest.defaultLanguage = languages[0];
+
+  const content = {};
+  for (const file of files) {
+    if (file.shape === 'tree') content[file.id] = Object.fromEntries(languages.map((l) => [l, {}]));
+    else if (file.shape === 'groupedArray') content[file.id] = Object.fromEntries((file.groups ?? []).map((g) => [g, []]));
+    else if (isParallel(file)) content[file.id] = [];
+    else content[file.id] = Object.fromEntries(languages.map((l) => [l, []]));
+  }
+
+  return { roomType: activeRoomId, manifest, content, media: {}, config: { platform: 'standalone', router: 'history' } };
+}
+
+function set(obj, dotted, value) {
+  const keys = dotted.split('.');
+  const last = keys.pop();
+  let cur = obj;
+  for (const k of keys) {
+    if (cur[k] == null || typeof cur[k] !== 'object') cur[k] = {};
+    cur = cur[k];
+  }
+  cur[last] = value;
+}
+
+/** Serialise a project to a zip Blob. */
+export async function saveProject(project) {
+  const zip = new JSZip();
+  const langs = project.manifest.languages ?? ['en'];
+
+  zip.file('room.json', JSON.stringify(project.manifest, null, 2));
+
+  for (const file of files) {
+    const data = project.content[file.id];
+    if (data == null) continue;
+    if (file.path.includes('{lang}')) {
+      for (const lang of langs) {
+        zip.file(pathFor(file, lang), JSON.stringify(data[lang] ?? (file.shape === 'tree' ? {} : []), null, 2));
+      }
+    } else {
+      zip.file(file.path, JSON.stringify(data, null, 2));
+    }
+  }
+
+  for (const [name, blob] of Object.entries(project.media)) {
+    zip.file(`media/${name}`, blob);
+  }
+
+  zip.file(EDITOR_META, JSON.stringify({
+    roomType: activeRoomId,
+    schemaVersion: schema.schemaVersion,
+    savedAt: new Date().toISOString(),
+    tool: 'er2-authoring-tool',
+  }, null, 2));
+
+  return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+}
+
+/** Read a project (or an exported room) back into editable state. */
+export async function loadProject(fileOrBlob) {
+  const zip = await JSZip.loadAsync(fileOrBlob);
+
+  // An exported room has the engine at the root and content under content/.
+  const hasContentDir = Object.keys(zip.files).some((p) => p.startsWith('content/'));
+  const prefix = hasContentDir ? 'content/' : '';
+
+  const readJson = async (p, fallback) => {
+    const entry = zip.file(prefix + p);
+    if (!entry) return fallback;
+    try { return JSON.parse(await entry.async('string')); } catch { return fallback; }
+  };
+
+  const manifest = await readJson('room.json', null);
+  if (!manifest) throw new Error('Not an ER2 room: room.json is missing.');
+
+  const meta = await readJson(EDITOR_META, {});
+  const langs = manifest.languages ?? ['en'];
+
+  const content = {};
+  for (const file of files) {
+    if (file.path.includes('{lang}')) {
+      content[file.id] = {};
+      for (const lang of langs) {
+        content[file.id][lang] = await readJson(pathFor(file, lang), file.shape === 'tree' ? {} : []);
+      }
+    } else {
+      content[file.id] = await readJson(file.path, isParallel(file) ? [] : {});
+    }
+  }
+
+  const media = {};
+  await Promise.all(
+    zip.file(/^(content\/)?media\//).map(async (entry) => {
+      media[entry.name.replace(/^(content\/)?media\//, '')] = await entry.async('blob');
+    })
+  );
+
+  // config.json always sits at the zip root — it is deployment config, not content.
+  const configEntry = zip.file('config.json');
+  const config = configEntry
+    ? JSON.parse(await configEntry.async('string'))
+    : { platform: 'standalone', router: 'history' };
+
+  return {
+    roomType: meta.roomType ?? activeRoomId,
+    manifest,
+    content,
+    media,
+    config,
+    _meta: { ...meta, schemaMismatch: meta.schemaVersion && meta.schemaVersion !== schema.schemaVersion ? meta.schemaVersion : null },
+  };
+}
+
+export function download(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

@@ -1,0 +1,73 @@
+{
+  "syncedAt": "2026-12-02T17:01:27.213Z",
+  "source": "ENDGAMEPROJECT/lastchance@main",
+  "repo": "ENDGAMEPROJECT/lastchance",
+  "ref": "main",
+  "engineRef": "ENDGAMEPROJECT/lastchance@gh-pages",
+  "escappRepo": null,
+  "escappEngineRef": null,
+  "commit": "445a48ad34cf",
+  "engineBakedBase": "/lastchance/",
+  "files": {
+    "src/i18n/locales/en.js": {
+      "role": "locales shape (generated from the translation Sheet)",
+      "sha": "67ac8edab9ef4c1903ac76a48e09bd6297d0c00d"
+    },
+    "src/i18n/locales/es.js": {
+      "role": "locales shape",
+      "sha": "9e10e91ece1bd2268bace9490043aa357d6aa52e"
+    },
+    "src/i18n/locales/fi.js": {
+      "role": "locales shape",
+      "sha": "ad7b37045956b72237f3084f2ac787ec93dc2cfe"
+    },
+    "src/i18n/locales/sr.js": {
+      "role": "locales shape",
+      "sha": "7ba11e0422a078ab045e9d6843d8991e8b7fbb66"
+    },
+    "src/i18n/locales/characters.js": {
+      "role": "per-language character names",
+      "sha": "3907265491e09850083483ea8d1c5b1c6c88ebb4"
+    },
+    "src/game/GameContext.jsx": {
+      "role": "timer + screen flow",
+      "sha": "5f2573fb5bf5c66b0d45c5d347eb8efff203cd58"
+    },
+    "src/rooms/AdsCorridor.jsx": {
+      "role": "puzzle content",
+      "sha": "6e5d65c429cf548898c803bfe0eb713cfd5722e5"
+    },
+    "src/rooms/AlgorithmRoom.jsx": {
+      "role": "puzzle content",
+      "sha": "20ad9fd1e8f7e41f6049ccb8af73a64b4d39081b"
+    },
+    "src/rooms/InfluencerAvenue.jsx": {
+      "role": "puzzle content",
+      "sha": "5d57af776938fb78ae582f595acdcb75d16d22ab"
+    },
+    "src/rooms/LinkDistrict.jsx": {
+      "role": "puzzle content",
+      "sha": "ae0959fab7bf9610e0466b82b6cf4474bb62f9ab"
+    },
+    "src/rooms/PersuasionRoom.jsx": {
+      "role": "puzzle content",
+      "sha": "4e83a338cb108e98d3b2122dd6fb3a3a0e319f29"
+    },
+    "src/rooms/RouletteCorridor.jsx": {
+      "role": "puzzle content",
+      "sha": "873ec15272a22867b736127e3ebc306327d69675"
+    },
+    "scripts/i18n-import.mjs": {
+      "role": "how translations reach the repo",
+      "sha": "875a4d75363687dd5711d3825113cdb7c7bcd8cc"
+    },
+    "vite.config.js": {
+      "role": "base must be \"./\" for drop-anywhere zips",
+      "sha": "dec3fa55f3b282f982866fb71c660ee3325fa5a3"
+    },
+    "content/schema.json": {
+      "role": "THE content contract",
+      "sha": null
+    }
+  }
+}

@@ -1,0 +1,360 @@
+import React from 'react';
+import { get, set, isRequired } from '../lib/schema.js';
+import { processImage, formatBytes } from '../lib/images.js';
+
+/**
+ * One form control, chosen by the schema's field type. Adding a type in ER2's
+ * schema means adding a case here — that is the only place the editor needs to
+ * know anything concrete about content.
+ */
+/**
+ * Dotted schema names read badly when shouted in small caps
+ * ("ESCAPP.ESCAPEROOMID"), so each segment is humanised and joined with a
+ * separator: escapp.escapeRoomId -> "Escapp · Escape room id".
+ */
+const humanise = (seg) =>
+  seg.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase()).toLowerCase();
+
+const labelOf = (field) =>
+  field.label ??
+  field.name.split('.').map(humanise).join(' · ').replace(/^./, (c) => c.toUpperCase());
+
+export default function Field({ field, row, langs, lang, media, onChange }) {
+  const value = get(row, field.name);
+  const required = isRequired(field, row);
+
+  const write = (v) => {
+    const next = structuredClone(row);
+    set(next, field.name, v);
+    onChange(next);
+  };
+
+  // A localized field stores { en: …, es: … } and is edited for every language
+  // at once, side by side. Only "parallel" files have these.
+  if (field.localized) {
+    return (
+      <div className="field">
+        <label>{labelOf(field)}{required && <span className="req">*</span>}</label>
+        <div className="localized">
+          {langs.map((l) => (
+            <div key={l} className="localized-row">
+              <span className="lang-tag">{l}</span>
+              <Control
+                field={field}
+                value={value?.[l] ?? ''}
+                media={media}
+                onChange={(v) => write({ ...(value ?? {}), [l]: v })}
+              />
+            </div>
+          ))}
+        </div>
+        {field.help && <p className="help">{field.help}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="field">
+      <label>{labelOf(field)}{required && <span className="req">*</span>}</label>
+      <Control field={field} value={value} media={media} onChange={write} />
+      {field.help && <p className="help">{field.help}</p>}
+    </div>
+  );
+}
+
+function Control({ field, value, media, onChange }) {
+  switch (field.type) {
+    case 'longtext':
+      return <textarea rows={4} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />;
+
+    case 'number':
+    case 'duration':
+      return (
+        <input
+          type="number"
+          min={field.min}
+          max={field.max}
+          step={field.max === 1 ? 0.01 : 1}
+          value={value ?? ''}
+          onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
+        />
+      );
+
+    case 'boolean':
+      return (
+        <input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} />
+      );
+
+    case 'enum':
+      return (
+        <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+          <option value="">—</option>
+          {field.options.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+      );
+
+    case 'indicator':
+      return <Indicator value={value} onChange={onChange} />;
+
+    case 'list':
+      return <ListField field={field} value={value} media={media} onChange={onChange} />;
+
+    case 'keyMap':
+      return <KeyMapField field={field} value={value} onChange={onChange} />;
+
+    case 'image':
+      return <ImageField field={field} value={value} media={media} onChange={onChange} />;
+
+    case 'imageRef':
+      return <ImageRefField field={field} value={value} media={media} onChange={onChange} />;
+
+    case 'videoUrl':
+      return (
+        <input
+          type="url"
+          placeholder="https://… (mp4, YouTube or Vimeo)"
+          value={value ?? ''}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      );
+
+    case 'stringList':
+      return (
+        <input
+          type="text"
+          placeholder="comma separated"
+          value={Array.isArray(value) ? value.join(', ') : ''}
+          onChange={(e) => onChange(e.target.value.split(',').map((s) => s.trim()).filter(Boolean))}
+        />
+      );
+
+    case 'languageList':
+      return (
+        <input
+          type="text"
+          placeholder="en, es, fi"
+          value={Array.isArray(value) ? value.join(', ') : ''}
+          onChange={(e) => onChange(e.target.value.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean))}
+        />
+      );
+
+    case 'datetime':
+      return (
+        <input
+          type="datetime-local"
+          value={toLocalInput(value)}
+          onChange={(e) => onChange(e.target.value ? new Date(e.target.value).toISOString() : null)}
+        />
+      );
+
+    case 'secret':
+      return <input type="password" value={value ?? ''} onChange={(e) => onChange(e.target.value)} />;
+
+    default:
+      return <input type="text" value={value ?? ''} onChange={(e) => onChange(e.target.value)} />;
+  }
+}
+
+/**
+ * An indicator is either a plain boolean or { value, mandatory }. "Mandatory"
+ * means the player must select it in the bot quiz, so every bot needs at least
+ * one — validation enforces that.
+ */
+function Indicator({ value, onChange }) {
+  const present = value === true || value?.value === true;
+  const mandatory = value?.mandatory === true;
+  return (
+    <div className="indicator">
+      <label className="inline">
+        <input
+          type="checkbox"
+          checked={present}
+          onChange={(e) => onChange(e.target.checked ? (mandatory ? { value: true, mandatory: true } : true) : false)}
+        />
+        present
+      </label>
+      <label className="inline">
+        <input
+          type="checkbox"
+          disabled={!present}
+          checked={mandatory}
+          onChange={(e) => onChange(e.target.checked ? { value: true, mandatory: true } : true)}
+        />
+        mandatory
+      </label>
+    </div>
+  );
+}
+
+/** A fixed set of named slots, such as the Escapp puzzle id per challenge. */
+function KeyMapField({ field, value, onChange }) {
+  const map = value && typeof value === 'object' ? value : {};
+  return (
+    <div className="keymap">
+      {field.keys.map((k) => (
+        <label key={k} className="keymap-row">
+          <span className="keymap-key">{k}</span>
+          <input
+            type="text"
+            value={map[k] ?? ''}
+            onChange={(e) => onChange({ ...map, [k]: e.target.value })}
+          />
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A repeatable group: challenge-2 words, challenge-3 options. Item shape comes
+ * from the schema's itemFields, so it stays generic.
+ */
+function ListField({ field, value, media, onChange }) {
+  const items = Array.isArray(value) ? value : [];
+  const writeItem = (i, next) => onChange(items.map((it, n) => (n === i ? next : it)));
+  const blank = () => {
+    const o = {};
+    for (const f of field.itemFields ?? []) {
+      if (f.default !== undefined) o[f.name] = f.default;
+      else if (f.type === 'stringList') o[f.name] = [];
+    }
+    return o;
+  };
+
+  return (
+    <div className="list-field">
+      {items.map((item, i) => (
+        <div key={i} className="list-item">
+          <span className="list-index">{i + 1}</span>
+          <div className="list-body">
+            {(field.itemFields ?? []).map((f) => (
+              <Field
+                key={f.name}
+                field={f}
+                row={item}
+                langs={[]}
+                media={media}
+                onChange={(next) => writeItem(i, next)}
+              />
+            ))}
+          </div>
+          <button onClick={() => onChange(items.filter((_, n) => n !== i))}>×</button>
+        </div>
+      ))}
+      <button onClick={() => onChange([...items, blank()])}>Add {field.name.replace(/s$/, '')}</button>
+    </div>
+  );
+}
+
+/**
+ * The preview itself. Resolves either a bundled WebP held as a blob in the
+ * project or the original ECHO artwork still at its published URL, and shows a
+ * broken reference as broken rather than as nothing.
+ */
+function Thumb({ value, media, profile, onBroken }) {
+  const [broken, setBroken] = React.useState(false);
+  const isUrl = typeof value === 'string' && /^https?:\/\//.test(value);
+  const blob = value && !isUrl ? media?.get(value) : null;
+
+  const objectUrl = React.useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob]);
+  React.useEffect(() => () => objectUrl && URL.revokeObjectURL(objectUrl), [objectUrl]);
+  React.useEffect(() => { setBroken(false); }, [value]);
+  React.useEffect(() => { onBroken?.(broken); }, [broken, onBroken]);
+
+  const src = objectUrl ?? (isUrl ? value : null);
+  const missing = !!value && !src;
+
+  return (
+    <div className={`thumb ${profile === 'avatar' ? 'thumb-avatar' : ''} ${broken || missing ? 'thumb-broken' : ''}`}>
+      {src && !broken
+        ? <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} />
+        : <span className="thumb-empty">{broken ? 'broken' : missing ? 'missing' : 'none'}</span>}
+    </div>
+  );
+}
+
+/** Where an image currently comes from: the project, or the published room. */
+function Origin({ value, media }) {
+  const isUrl = typeof value === 'string' && /^https?:\/\//.test(value);
+  const blob = value && !isUrl ? media?.get(value) : null;
+  if (!value) return null;
+  return (
+    <p className="image-origin">
+      {blob
+        ? <><span className="tag tag-bundled">bundled</span> <code>{value}</code> · {formatBytes(blob.size)}</>
+        : isUrl
+          ? <><span className="tag tag-inherited">original</span> <a href={value} target="_blank" rel="noreferrer">{value.replace(/^https?:\/\//, '')}</a></>
+          : <><span className="tag tag-missing">missing</span> <code>{value}</code></>}
+    </p>
+  );
+}
+
+/** An image the teacher can replace by uploading a new one. */
+function ImageField({ field, value, media, onChange }) {
+  const [busy, setBusy] = React.useState(false);
+  const [note, setNote] = React.useState(null);
+  const [broken, setBroken] = React.useState(false);
+
+  const onPick = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    try {
+      const out = await processImage(file, field.profile ?? 'post');
+      media.put(out.name, out.blob);
+      setNote(`${formatBytes(out.originalBytes)} → ${formatBytes(out.bytes)} · ${out.width}×${out.height} webp`);
+      onChange(out.name);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="image-field">
+      <Thumb value={value} media={media} profile={field.profile} onBroken={setBroken} />
+      <div className="image-meta">
+        <input type="file" accept="image/*" disabled={busy} onChange={onPick} />
+        <Origin value={value} media={media} />
+        {broken && <p className="help warn">This image did not load. Check the URL, or upload a replacement.</p>}
+        {note && <p className="help">{note}</p>}
+        {value && (
+          <button type="button" className="danger link-button" onClick={() => { onChange(''); setNote(null); }}>
+            Remove
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A reference to an image that lives elsewhere in the room — the credits list
+ * points at assets used by accounts, posts and cases. Previewed, and editable
+ * as text, but not uploadable: replacing artwork happens where it is used.
+ */
+function ImageRefField({ field, value, media, onChange }) {
+  const [broken, setBroken] = React.useState(false);
+  return (
+    <div className="image-field">
+      <Thumb value={value} media={media} profile={field.profile} onBroken={setBroken} />
+      <div className="image-meta">
+        <input
+          type="text"
+          value={value ?? ''}
+          placeholder="media/… or https://…"
+          onChange={(e) => onChange(e.target.value)}
+        />
+        <Origin value={value} media={media} />
+        {broken && <p className="help warn">This image did not load.</p>}
+      </div>
+    </div>
+  );
+}
+
+const toLocalInput = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(+d)) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};

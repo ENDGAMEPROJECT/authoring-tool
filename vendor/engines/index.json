@@ -1,0 +1,31 @@
+{
+  "_note": "Which escape rooms this editor can author. Each entry owns a content schema, a base template and one engine build per platform, all vendored under vendor/engines/<id>/ by `npm run sync-engine -- --room <id>`.",
+  "rooms": [
+    {
+      "id": "er2",
+      "name": "ECHO",
+      "subtitle": "Escape Room 2 · Social media",
+      "description": "A content moderator on the ECHO social network investigates a disinformation campaign: suspicious accounts, AI-generated content and a final community note.",
+      "repo": "ENDGAMEPROJECT/ECHO",
+      "escappRepo": "IGLUE-project/ECHO",
+      "engineRef": "gh-pages",
+      "published": "https://endgameproject.github.io/ECHO/",
+      "languages": ["en", "es", "fi", "sr"],
+      "timerMinutes": 20,
+      "accent": "#0affde"
+    },
+    {
+      "id": "er3",
+      "name": "Last Chance",
+      "subtitle": "Escape Room 3 · The Physical Internet",
+      "description": "A cyberpunk city of ads, scams and fraudulent websites. The player gathers evidence across four districts and talks a friend out of a too-good-to-be-true deal.",
+      "repo": "ENDGAMEPROJECT/lastchance",
+      "escappRepo": null,
+      "engineRef": "gh-pages",
+      "published": "https://endgameproject.github.io/lastchance/",
+      "languages": ["en", "es", "fi", "sr"],
+      "timerMinutes": 40,
+      "accent": "#ff5500"
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "syncedAt": "2026-12-02T16:01:52.269Z",
+  "source": "ENDGAMEPROJECT/ECHO@main",
+  "repo": "ENDGAMEPROJECT/ECHO",
+  "ref": "main",
+  "engineRef": "ENDGAMEPROJECT/ECHO@gh-pages",
+  "escappRepo": "IGLUE-project/ECHO",
+  "escappEngineRef": "IGLUE-project/ECHO@gh-pages",
+  "commit": "d47b4529c0d0",
+  "engineBakedBase": "/ECHO/",
+  "files": {
+    "src/constants/langs/en.js": {
+      "role": "locales shape",
+      "sha": "dd1167991235d6cd220a39f14d9288d658061883"
+    },
+    "src/constants/langs/es.js": {
+      "role": "locales shape",
+      "sha": "adeb1344162738fef5e9969f5658959cad850c56"
+    },
+    "src/constants/langs/fi.js": {
+      "role": "locales shape",
+      "sha": "d363682cbf4f26c2381ad9b8eab92593e9b44338"
+    },
+    "src/constants/langs/sr.js": {
+      "role": "locales shape",
+      "sha": "c527da6bbf7f71583da054325f41f837563011e6"
+    },
+    "src/backend/db/users_en.jsx": {
+      "role": "accounts shape",
+      "sha": "5ad3885a931a4d7847dd4102f94a4f0b4348d3fb"
+    },
+    "src/backend/db/posts_en.jsx": {
+      "role": "posts shape",
+      "sha": "3190cdc8753a0c8ca75c777c14d80683dfc17809"
+    },
+    "src/backend/db/posts_echo.jsx": {
+      "role": "postsEcho shape",
+      "sha": "953090bf698130f4181a80ee156e118b6d90a1fd"
+    },
+    "src/pages/Home/FeedData.json": {
+      "role": "feed shape",
+      "sha": "f7233a5fc6b1b86272293e337b962edd3bb5bf7b"
+    },
+    "src/components/HintsApp/HintsData.json": {
+      "role": "hints shape",
+      "sha": "8fbf7ad6f804afb5c1f866ce975c7436f22910b2"
+    },
+    "src/pages/AIContent/AIContent.json": {
+      "role": "challenge2 shape",
+      "sha": "35c31161a73f1a41e45673b4ad5eeb24b1c526dc"
+    },
+    "src/pages/AIIncorrectUses/AIIncorrectUses.json": {
+      "role": "challenge3 shape",
+      "sha": "ee5b0703bc1d6daa3d0ae4ce4a2a3972edd4d149"
+    },
+    "src/pages/CommunityNote/CommunityNoteStatements.json": {
+      "role": "final shape",
+      "sha": "f3208e024381d966fd3353464722290f2fa89936"
+    },
+    "src/contexts/StatsProvider.jsx": {
+      "role": "timer duration -> manifest timer.durationMs",
+      "sha": "0259a4a0b26bcc08fd9d95d2ec3e2e276df5a9ce"
+    },
+    "src/components/SocialMediaApp/SocialMediaApp.jsx": {
+      "role": "login credentials -> manifest credentials.*",
+      "sha": "baaa15ffbaaa0b0911cba0bb9624a2c730e43f62"
+    },
+    "src/pages/Admin/Admin.jsx": {
+      "role": "bot/human sampling -> manifest sampling.*",
+      "sha": "24b1affb16714c62e80490b1629f1e0fe5d2b3fb"
+    },
+    "src/components/PlayerOnboarding/PlayerOnboarding.jsx": {
+      "role": "intro video paths -> manifest video.intro*",
+      "sha": "310f8279942246ffe35373fc109ac06111bf7538"
+    },
+    "src/components/HintsApp/HintsApp.jsx": {
+      "role": "intro video replay paths -> manifest video.intro*",
+      "sha": "dfe158e4c3c76ef361f1525dfa722a3fca96405c"
+    },
+    "src/pages/AIContent/AIContent.jsx": {
+      "role": "explainer video path -> manifest video.explainer",
+      "sha": "edc46b2e9ffc67d2703b16fd1414bea594f3438a"
+    },
+    "src/pages/Desktop/Desktop.jsx": {
+      "role": "outro video paths -> manifest video.outro*",
+      "sha": "7adb34566c4e5daaa604239840918d6557e5675d"
+    },
+    "src/contexts/XAPIProvider.jsx": {
+      "role": "xAPI config must come from runtime config.json",
+      "sha": "e3c55308bf0ce3d3689e9f801db3e9cbb36d48d6"
+    },
+    "src/server.jsx": {
+      "role": "Mirage seeding + xAPI passthrough must come from runtime config",
+      "sha": "439b427c53ff8a27d7eeebe1074bea86d76c01f9"
+    },
+    "vite.config.js": {
+      "role": "base must be \"./\" for drop-anywhere zips",
+      "sha": "09f900f7f0aa7800c3c5605e3fb14021194e1a27"
+    },
+    "content/schema.json": {
+      "role": "THE content contract",
+      "sha": null
+    }
+  }
+}

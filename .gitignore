@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.DS_Store
+
+# Vendored from the room repositories by `npm run sync-engine` and
+# `npm run build-template`. Generated, not authored here — a fresh clone
+# runs those two commands (both need network access).
+vendor/engines/*/engine*.zip
+vendor/engines/*/template/
+vendor/engines/*/engine-excluded-media.json
