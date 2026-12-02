@@ -125,18 +125,104 @@ function checkRule(rule, { project, file, lang, rows, manifest }, out) {
       }
       break;
     }
+    case 'answerKeyInSync': {
+      // The answer is stored twice: a language-independent key here, and a
+      // per-option boolean in the dictionary. The repo guards this with its own
+      // check; so does the editor, because a silent drift means the room grades
+      // one answer and shows another.
+      const field = (file.fields ?? []).find((f) => f.name === rule.field);
+      const src = field?.source;
+      if (!src) break;
+      rows.forEach((row, i) => {
+        const key = get(row, rule.field);
+        const path = String(src.path ?? '').replace('{index}', String(i));
+        for (const l of manifest.languages ?? []) {
+          const list = path.split('.').reduce(
+            (o, k) => (o == null ? undefined : o[k]), project.content[src.file]?.[l]);
+          if (!Array.isArray(list) || !list.length) continue;
+          const marked = list.filter((o) => o?.[src.correctField] === true);
+          if (marked.length !== 1) {
+            out.push(err(`${where} #${i + 1}`,
+              `${l}: ${marked.length} option(s) marked correct in the dictionary, expected exactly 1.`));
+            continue;
+          }
+          const flagged = marked[0]?.[src.valueField];
+          if (key && flagged !== key) {
+            out.push(err(`${where} #${i + 1}`,
+              `${msg} Key says "${key}", ${l} marks "${flagged}".`));
+          }
+        }
+      });
+      break;
+    }
     case 'sameKeysAcrossLanguages': {
-      // Tree-shaped files (locales): report keys missing in any language.
-      const langs = manifest.languages ?? [];
-      const keysOf = (o, p = '') =>
-        Object.entries(o ?? {}).flatMap(([k, v]) =>
-          v && typeof v === 'object' && !Array.isArray(v) ? keysOf(v, `${p}${k}.`) : [`${p}${k}`]);
-      const byLang = Object.fromEntries(langs.map((l) => [l, new Set(keysOf(project.content[file.id]?.[l]))]));
-      const all = new Set(Object.values(byLang).flatMap((s) => [...s]));
-      for (const l of langs) {
-        const missing = [...all].filter((k) => !byLang[l].has(k));
+      /*
+       * Three different faults hide behind "the languages don't match", and
+       * calling them all "untranslated" points at the wrong language: when en
+       * holds a string and fi holds an object, it is fi that is broken, not en.
+       */
+      const langs2 = manifest.languages ?? [];
+      const trees = Object.fromEntries(langs2.map((l) => [l, project.content[file.id]?.[l]]));
+
+      // Every leaf path, with the kind of value found at it.
+      const leaves = (o, p = '', out = new Map()) => {
+        for (const [k, v] of Object.entries(o ?? {})) {
+          const key = `${p}${k}`;
+          if (v && typeof v === 'object' && !Array.isArray(v)) {
+            if (Object.keys(v).length === 0) out.set(key, 'empty');
+            else leaves(v, `${key}.`, out);
+          } else out.set(key, 'text');
+        }
+        return out;
+      };
+      const byLang = Object.fromEntries(langs2.map((l) => [l, leaves(trees[l])]));
+
+      // A spreadsheet formula that reached the locale instead of its result.
+      for (const l of langs2) {
+        for (const [key, kind] of byLang[l]) {
+          if (kind !== 'text') continue;
+          const v = key.split('.').reduce((o, k) => (o == null ? undefined : o[k]), trees[l]);
+          if (typeof v === 'string' && /__xludf|DUMMYFUNCTION|GOOGLETRANSLATE/.test(v)) {
+            out.push(err(`${file.title} (${l})`,
+              `"${key.replace(/\.(formula|result)$/, '')}" is a spreadsheet formula, not text — the translation export leaked a cell. It will not render.`));
+          }
+        }
+      }
+
+      // Paths present in some languages and simply absent in others. An empty
+      // section is its own finding, so it never counts as a path the other
+      // languages are "missing".
+      const all = new Set(Object.values(byLang)
+        .flatMap((m) => [...m].filter(([, kind]) => kind !== 'empty').map(([k]) => k)));
+      for (const l of langs2) {
+        const own = [...byLang[l].keys()];
+        const missing = [...all].filter((k) => {
+          if (byLang[l].has(k)) return false;
+          // Present as a shape difference rather than absent: this language
+          // holds an ancestor of k as text, or holds k as a nested object.
+          // Both are reported on their own below.
+          return !own.some((o) => k.startsWith(`${o}.`) || o.startsWith(`${k}.`));
+        });
         if (missing.length) {
-          out.push(err(`${file.title} (${l})`, `${missing.length} untranslated key(s), e.g. ${missing.slice(0, 3).join(', ')}.`, 'warning'));
+          out.push(err(`${file.title} (${l})`,
+            `${missing.length} key(s) have no ${l} text, e.g. ${missing.slice(0, 3).join(', ')}.`, 'warning'));
+        }
+        const blank = [...byLang[l]].filter(([, kind]) => kind === 'empty').map(([k]) => k);
+        if (blank.length) {
+          out.push(err(`${file.title} (${l})`,
+            `${blank.length} empty section(s): ${blank.slice(0, 3).join(', ')}.`, 'warning'));
+        }
+      }
+
+      // The same path holding text in one language and a nested object in
+      // another — whichever side is nested is the broken one.
+      const textAt = (l, k) => byLang[l].get(k) === 'text';
+      for (const k of all) {
+        const asText = langs2.filter((l) => textAt(l, k));
+        const asTree = langs2.filter((l) => [...byLang[l].keys()].some((own) => own.startsWith(`${k}.`)));
+        if (asText.length && asTree.length) {
+          out.push(err(file.title,
+            `"${k}" is text in ${asText.join(', ')} but a nested object in ${asTree.join(', ')} — ${asTree.join(', ')} will not render it.`));
         }
       }
       break;
@@ -221,7 +307,7 @@ export function validate(project) {
 
   // Bundled media must be present. An absolute URL is inherited from the
   // published original room, which is valid but worth surfacing once.
-  let inherited = 0;
+  const inherited = new Set();
   for (const file of files) {
     if (file.shape === 'tree') continue;
     for (const f of (file.fields ?? []).filter((x) => x.type === 'image')) {
@@ -229,7 +315,7 @@ export function validate(project) {
         rows.forEach((row, i) => {
           const v = get(row, f.name);
           if (!v) return;
-          if (/^https?:\/\//.test(v)) { inherited += 1; return; }
+          if (/^https?:\/\//.test(v)) { inherited.add(v); return; }
           if (!project.media?.[v]) {
             out.push(err(`${label} #${i + 1}`, `Image "${v}" is referenced but not in the project.`));
           }
@@ -237,8 +323,8 @@ export function validate(project) {
       }
     }
   }
-  if (inherited) {
-    out.push(err('Media', `${inherited} image(s) are still the original ECHO artwork, loaded from the published room. Replace one to bundle it with your zip.`, 'warning'));
+  if (inherited.size) {
+    out.push(err('Media', `${inherited.size} image(s) are still the room's original artwork, loaded from the published version rather than bundled in your zip. That is fine — replace one to make it yours.`, 'warning'));
   }
 
   return out;

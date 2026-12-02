@@ -37,6 +37,15 @@ export default function RoomPicker({ theme, onToggleTheme, onPick, busy }) {
               disabled={!ready || !!busy}
               onClick={() => onPick(room)}
             >
+              {room.thumbnail && (
+                <span className="room-thumb">
+                  <img
+                    src={`${import.meta.env.BASE_URL}${room.thumbnail}`}
+                    alt={room.thumbnailAlt || room.name}
+                    loading="lazy"
+                  />
+                </span>
+              )}
               <span className="room-eyebrow">{room.subtitle}</span>
               <strong className="room-name">{room.name}</strong>
               <span className="room-desc">{room.description}</span>

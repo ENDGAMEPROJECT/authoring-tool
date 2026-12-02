@@ -3,6 +3,7 @@ import { schema, files, fileById, isParallel, get, set, visibleFields, setActive
 import { emptyProject, saveProject, loadProject, download } from './lib/project.js';
 import { loadTemplate, loadLocaleScaffold, hasTemplate } from './lib/template.js';
 import { loadSchema, roomById } from './lib/rooms.js';
+import { seedLanguages, languagesNeedingSeed } from './lib/languages.js';
 import RoomPicker from './components/RoomPicker.jsx';
 import { exportRoom } from './lib/exportRoom.js';
 import { validate } from './lib/validate.js';
@@ -10,6 +11,7 @@ import Field from './components/Field.jsx';
 import ValidationPanel from './components/ValidationPanel.jsx';
 import { EndgameLogo, EuCofunded, LiveRoomLink } from './components/Brand.jsx';
 import EscappPanel from './components/EscappPanel.jsx';
+import PlatformGuide from './components/PlatformGuide.jsx';
 
 /** Dark by default, like endgameproject.github.io; the choice is remembered. */
 function useTheme() {
@@ -35,6 +37,8 @@ export default function App() {
   const [lang, setLang] = useState('en');
   const [issues, setIssues] = useState(null);
   const [busy, setBusy] = useState(null);
+  const [seeded, setSeeded] = useState(null);
+  const [blockedExport, setBlockedExport] = useState(false);
 
   const langs = project?.manifest?.languages ?? ['en'];
 
@@ -44,6 +48,26 @@ export default function App() {
   }), [project]);
 
   const open = (p) => { setProject(p); setLang(p.manifest.languages?.[0] ?? 'en'); setSelected('panel:manifest'); };
+
+  const doExport = async () => {
+    setIssues(null);
+    setBlockedExport(false);
+    setBusy('Building…');
+    try {
+      download(await exportRoom(project, { target: project.config.platform }),
+        `${project.manifest.id || 'room'}.zip`);
+    } catch (e) { alert(e.message); } finally { setBusy(null); }
+  };
+
+  /** Back to the room picker. The project is only in memory, so confirm first. */
+  const leaveRoom = () => {
+    if (project && !window.confirm(
+      'Go back to the room list?\n\nThis room is only open in your browser — anything you have not saved as a project file will be lost.'
+    )) return;
+    setProject(null);
+    setIssues(null);
+    setRoom(null);
+  };
 
   if (!room) {
     return (
@@ -83,7 +107,7 @@ export default function App() {
           } finally { setBusy(null); }
         }}
         room={room}
-        onBack={() => { setRoom(null); setProject(null); }}
+        onBack={leaveRoom}
         onTemplate={async () => {
           setBusy(`Loading ${room.name}…`);
           try { open(await loadTemplate()); }
@@ -108,7 +132,13 @@ export default function App() {
     <div className="app">
       <nav className="sidebar">
         <EndgameLogo theme={theme} />
-        <h1>{room.name}</h1>
+        <button className="back-to-rooms" onClick={leaveRoom} title="Choose a different escape room">
+          ← All rooms
+        </button>
+        <div className="sidebar-head">
+          <h1>{room.name}</h1>
+          <p className="sidebar-sub">{room.subtitle}</p>
+        </div>
 
         {NAV.map((group) => (
           <section key={group.title} className="nav-group">
@@ -156,7 +186,7 @@ export default function App() {
           }}>Save project</button>
           <button className="primary" onClick={async () => {
             const found = validate(project);
-            if (found.some((i) => i.severity === 'error')) { setIssues(found); return; }
+            if (found.some((i) => i.severity === 'error')) { setIssues(found); setBlockedExport(true); return; }
             setBusy('Building…');
             try {
               download(await exportRoom(project, { target: project.config.platform }), `${project.manifest.id || 'room'}.zip`);
@@ -165,6 +195,13 @@ export default function App() {
         </header>
 
         {busy && <p className="busy">{busy}</p>}
+        {seeded && (
+          <p className="seeded-note">
+            Copied the <strong>{seeded.from}</strong> content into{' '}
+            <strong>{seeded.langs.join(', ')}</strong> so there is something to translate.
+            <button className="link-button" onClick={() => setSeeded(null)}>dismiss</button>
+          </p>
+        )}
 
         <section className="panel">
           <h2 className="panel-title">{item?.title}</h2>
@@ -174,18 +211,30 @@ export default function App() {
             value={project.manifest}
             langs={langs}
             media={media}
-            onChange={(manifest) => setProject({ ...project, manifest })}
+            onChange={(manifest) => setProject((p) => {
+              // A language added here starts empty, which is nothing to
+              // translate. Seed it from the default language instead; a
+              // language that already has content is left alone, so removing
+              // and re-adding one never overwrites work.
+              const next = manifest.languages ?? [];
+              const needsSeed = languagesNeedingSeed(p.content, next, p.manifest.languages ?? []);
+              if (!needsSeed.length) return { ...p, manifest };
+              const from = manifest.defaultLanguage ?? (p.manifest.languages ?? [])[0] ?? next[0];
+              setSeeded({ langs: needsSeed, from });
+              return { ...p, manifest, content: seedLanguages(p.content, needsSeed, from) };
+            })}
           />}
 
           {item?.panel === 'config' && <>
             <p className="note">
-              Written to <code>config.json</code> in the exported zip, not into the room content.
-              Anything here is readable by players, so never use an administrative key.
+              How this room reaches your students, and what you get back about how they did.
+              These settings are written to <code>config.json</code> beside the room, never
+              into its content — so sharing the room never shares them.
             </p>
+            <PlatformGuide platform={project.config.platform} room={room} />
             {project.config.platform !== 'escapp' && <p className="note">
-              A standalone room keeps its own progress and timer. Learning analytics are
-              optional: fill in both LRS fields to report, or leave them empty for no
-              reporting at all.
+              Anything below is readable by anyone who opens the room, so use a write-only
+              LRS key — never an administrative one.
             </p>}
             <ObjectEditor
               fields={schema.deploymentConfig.fields}
@@ -204,12 +253,17 @@ export default function App() {
             lang={lang}
             langs={langs}
             media={media}
-            onChange={(content) => setProject({ ...project, content })}
+            updateContent={(mutate) =>
+              setProject((p) => ({ ...p, content: mutate(structuredClone(p.content)) }))}
           />}
         </section>
       </main>
 
-      {issues && <ValidationPanel issues={issues} onClose={() => setIssues(null)} />}
+      {issues && <ValidationPanel
+        issues={issues}
+        onClose={() => { setIssues(null); setBlockedExport(false); }}
+        onExportAnyway={blockedExport ? doExport : null}
+      />}
     </div>
   );
 }
@@ -330,9 +384,34 @@ function ObjectEditor({ fields, value, langs, media, onChange }) {
 /** `perLanguage: true` in the schema means one value per language (video URLs). */
 const expandPerLanguage = (f, langs) => (f.perLanguage ? { ...f, localized: true } : f);
 
-function FileEditor({ file, item, project, lang, langs, media, onChange }) {
+function FileEditor({ file, item, project, lang, langs, media, updateContent }) {
+  /**
+   * Some fields describe a value that lives in another file — the pre/post-test
+   * answer key points at the question wording in the dictionary. This gives
+   * them a way to read it, and to write the other side back.
+   */
+  const makeCtx = (index) => ({
+    index,
+    langs,
+    defaultLang: project.manifest.defaultLanguage ?? langs[0],
+    readContent: (fileId, l, dotted) => {
+      const tree = project.content[fileId]?.[l];
+      return dotted.split('.').reduce((o, k) => (o == null ? undefined : o[k]), tree);
+    },
+    patchContent: (fileId, dotted, valueField, correctField, chosen) => {
+      updateContent((content) => {
+        for (const l of langs) {
+          const list = dotted.split('.').reduce((o, k) => (o == null ? undefined : o[k]), content[fileId]?.[l]);
+          if (!Array.isArray(list)) continue;
+          for (const opt of list) opt[correctField] = opt[valueField] === chosen;
+        }
+        return content;
+      });
+    },
+  });
+
   if (file.shape === 'tree') {
-    return <TreeEditor file={file} subtree={item.subtree} project={project} langs={langs} onChange={onChange} />;
+      return <TreeEditor file={file} subtree={item.subtree} project={project} langs={langs} updateContent={updateContent} />;
   }
 
   const grouped = file.shape === 'groupedArray';
@@ -344,11 +423,12 @@ function FileEditor({ file, item, project, lang, langs, media, onChange }) {
       : project.content[file.id]?.[lang] ?? [];
 
   const writeRows = (next) => {
-    const content = structuredClone(project.content);
-    if (grouped) content[file.id] = { ...content[file.id], [item.group]: next };
-    else if (parallel) content[file.id] = next;
-    else content[file.id] = { ...content[file.id], [lang]: next };
-    onChange(content);
+    updateContent((content) => {
+      if (grouped) content[file.id] = { ...content[file.id], [item.group]: next };
+      else if (parallel) content[file.id] = next;
+      else content[file.id] = { ...content[file.id], [lang]: next };
+      return content;
+    });
   };
 
   return (
@@ -373,6 +453,7 @@ function FileEditor({ file, item, project, lang, langs, media, onChange }) {
               langs={langs}
               lang={lang}
               media={media}
+              ctx={makeCtx(i)}
               onChange={(next) => writeRows(rows.map((r, n) => (n === i ? next : r)))}
             />
           ))}
@@ -392,7 +473,7 @@ function rowLabel(row, file) {
   return typeof text === 'string' && text ? text.slice(0, 48) : '(untitled)';
 }
 
-function TreeEditor({ file, subtree, project, langs, onChange }) {
+function TreeEditor({ file, subtree, project, langs, updateContent }) {
   const trees = project.content[file.id] ?? {};
   const keys = useMemo(() => {
     const all = new Set();
@@ -402,11 +483,12 @@ function TreeEditor({ file, subtree, project, langs, onChange }) {
   }, [trees, langs, subtree]);
 
   const write = (l, key, v) => {
-    const content = structuredClone(project.content);
-    content[file.id] = { ...(content[file.id] ?? {}) };
-    content[file.id][l] = structuredClone(content[file.id][l] ?? {});
-    set(content[file.id][l], key, v);
-    onChange(content);
+    updateContent((content) => {
+      content[file.id] = { ...(content[file.id] ?? {}) };
+      content[file.id][l] = content[file.id][l] ?? {};
+      set(content[file.id][l], key, v);
+      return content;
+    });
   };
 
   if (!keys.length) {

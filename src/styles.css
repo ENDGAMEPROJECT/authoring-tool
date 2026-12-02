@@ -426,3 +426,117 @@ input[type=file]::file-selector-button:hover { border-color: var(--accent); colo
   font-size: .72rem; color: var(--grey500); margin-top: .3rem;
   padding-top: .5rem; border-top: 1px solid var(--line);
 }
+
+/* --- back to the room list --- */
+.back-to-rooms {
+  border: 0; background: none; padding: 0 0 .5rem; margin: 0;
+  font-family: var(--font-display); font-size: .72rem; font-weight: 500;
+  text-transform: uppercase; letter-spacing: .08em; color: var(--grey500);
+  display: block; text-align: left;
+}
+.back-to-rooms:hover { color: var(--accent); border: 0; background: none; }
+.sidebar-sub {
+  margin: .15rem 0 0; font-size: .7rem; color: var(--grey500);
+  text-transform: uppercase; letter-spacing: .06em; font-family: var(--font-display);
+  line-height: 1.3;
+}
+/* The room name and its subtitle are one block; the accent rule sits under
+   both, not through the subtitle. */
+.sidebar h1 { margin: 0; }
+.sidebar h1::after { display: none; }
+.sidebar-head {
+  padding-bottom: .7rem; margin-bottom: 1.1rem;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+}
+.sidebar-head::after {
+  content: ''; position: absolute; left: 0; bottom: -1px;
+  width: 2rem; height: 2px; background: var(--accent);
+}
+
+/* --- room thumbnails --- */
+.room-card { padding: 0; overflow: hidden; }
+.room-card > :not(.room-thumb) { margin-left: 1.25rem; margin-right: 1.25rem; }
+.room-card > .room-eyebrow { margin-top: 1.1rem; }
+.room-card > .room-ready { margin-bottom: 1.1rem; }
+
+.room-thumb {
+  display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden;
+  border-bottom: 1px solid var(--line); background: var(--background300);
+}
+.room-thumb img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  filter: saturate(.85) brightness(.82); transition: filter .15s, transform .25s;
+}
+.room-card:hover:not(:disabled) .room-thumb img {
+  filter: none; transform: scale(1.03);
+}
+.room-card:disabled .room-thumb img { filter: grayscale(1) brightness(.5); }
+
+/* --- a choice whose wording lives in another file --- */
+.options-from { display: flex; flex-direction: column; gap: .3rem; }
+.option-row {
+  display: flex; gap: .6rem; align-items: flex-start; padding: .45rem .6rem;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--background300); cursor: pointer; font-size: .88rem;
+}
+.option-row:hover { border-color: var(--muted); }
+.option-row.on { border-color: var(--accent); }
+.option-row input { width: auto; margin-top: .15rem; }
+.option-key {
+  font-family: var(--font-display); font-size: .75rem; color: var(--muted);
+  flex: 0 0 1rem; padding-top: .1rem;
+}
+.option-row.on .option-key { color: var(--accent); }
+.option-text { flex: 1; }
+
+/* --- language seeding notice --- */
+.seeded-note {
+  margin: 0; padding: .7rem 1.5rem; font-size: .85rem;
+  color: var(--ink); background: var(--panel);
+  border-bottom: 1px solid var(--line); border-left: 3px solid var(--accent);
+}
+.seeded-note .link-button { margin-left: .75rem; }
+
+/* --- what the two export modes mean --- */
+.platform-guide {
+  display: grid; gap: 1rem; margin-bottom: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+}
+.mode {
+  background: var(--panel); border: 1px solid var(--line);
+  border-left: 3px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem;
+}
+.mode.on { border-left-color: var(--accent); }
+.mode header { display: flex; align-items: center; gap: .6rem; margin-bottom: .5rem; }
+.mode header strong {
+  font-family: var(--font-display); font-size: 1rem;
+  text-transform: uppercase; letter-spacing: .04em;
+}
+.mode-tag {
+  font-family: var(--font-display); font-size: .6rem; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--accent-ink); background: var(--accent);
+  padding: .12rem .4rem; border-radius: var(--radius);
+}
+.mode > p { color: var(--muted); font-size: .875rem; margin: 0 0 .8rem; }
+.mode a { color: var(--accent); }
+.mode dl { margin: 0; font-size: .85rem; }
+.mode dt {
+  font-family: var(--font-display); font-size: .68rem; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--grey500); margin-top: .6rem;
+}
+.mode dd { margin: .15rem 0 0; color: var(--ink); }
+.mode abbr { border-bottom: 1px dotted var(--grey500); cursor: help; text-decoration: none; }
+.mode-note {
+  margin: .9rem 0 0; padding-top: .7rem; border-top: 1px solid var(--line);
+  font-size: .82rem; color: var(--muted);
+}
+.mode-note.warn { color: var(--accent500); }
+
+/* --- export blocked by validation --- */
+.blocked-export {
+  background: var(--background300); border: 1px solid var(--line);
+  border-left: 3px solid var(--accent500); border-radius: var(--radius);
+  padding: .8rem .9rem; margin-bottom: 1rem;
+}
+.blocked-export p { margin: 0 0 .7rem; font-size: .82rem; color: var(--muted); }

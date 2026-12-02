@@ -19,7 +19,7 @@ const labelOf = (field) =>
   field.label ??
   field.name.split('.').map(humanise).join(' · ').replace(/^./, (c) => c.toUpperCase());
 
-export default function Field({ field, row, langs, lang, media, onChange }) {
+export default function Field({ field, row, langs, lang, media, onChange, ctx }) {
   const value = get(row, field.name);
   const required = isRequired(field, row);
 
@@ -56,13 +56,13 @@ export default function Field({ field, row, langs, lang, media, onChange }) {
   return (
     <div className="field">
       <label>{labelOf(field)}{required && <span className="req">*</span>}</label>
-      <Control field={field} value={value} media={media} onChange={write} />
+      <Control field={field} value={value} media={media} onChange={write} ctx={ctx} row={row} />
       {field.help && <p className="help">{field.help}</p>}
     </div>
   );
 }
 
-function Control({ field, value, media, onChange }) {
+function Control({ field, value, media, onChange, ctx, row }) {
   switch (field.type) {
     case 'longtext':
       return <textarea rows={4} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />;
@@ -101,6 +101,9 @@ function Control({ field, value, media, onChange }) {
 
     case 'keyMap':
       return <KeyMapField field={field} value={value} onChange={onChange} />;
+
+    case 'optionsFrom':
+      return <OptionsFromField field={field} value={value} onChange={onChange} ctx={ctx} />;
 
     case 'image':
       return <ImageField field={field} value={value} media={media} onChange={onChange} />;
@@ -182,6 +185,64 @@ function Indicator({ value, onChange }) {
         />
         mandatory
       </label>
+    </div>
+  );
+}
+
+/**
+ * A choice whose options live somewhere else — the pre/post-test answer key,
+ * whose wording sits in the dictionary under story.rounds.
+ *
+ * Showing only a letter made it impossible to tell what was being marked
+ * correct, and the dictionary carries its own `correct` boolean per option per
+ * language, so the two could silently disagree. This renders the real wording
+ * and, on change, writes both: the key here and the booleans in every language.
+ */
+function OptionsFromField({ field, value, onChange, ctx }) {
+  const src = field.source ?? {};
+  if (!ctx) return <em className="help">Options unavailable.</em>;
+
+  const path = String(src.path ?? '').replace('{index}', String(ctx.index));
+  const optionsFor = (lang) => ctx.readContent(src.file, lang, path) ?? [];
+  const options = optionsFor(ctx.defaultLang);
+
+  if (!options.length) {
+    return <p className="help warn">No options found at <code>{path}</code>.</p>;
+  }
+
+  // Which option each language flags as correct — they should all agree.
+  const flagged = Object.fromEntries(ctx.langs.map((l) => [
+    l, optionsFor(l).find((o) => o?.[src.correctField] === true)?.[src.valueField] ?? null,
+  ]));
+  const disagree = ctx.langs.filter((l) => flagged[l] && flagged[l] !== value);
+
+  const pick = (k) => {
+    onChange(k);
+    // Keep the dictionary's booleans in step, in every language.
+    if (src.correctField) {
+      ctx.patchContent(src.file, path, src.valueField, src.correctField, k);
+    }
+  };
+
+  return (
+    <div className="options-from">
+      {options.map((o, i) => {
+        const k = o?.[src.valueField];
+        return (
+          <label key={k ?? i} className={`option-row ${k === value ? 'on' : ''}`}>
+            <input type="radio" checked={k === value} onChange={() => pick(k)} />
+            <span className="option-key">{k}</span>
+            <span className="option-text">{o?.[src.labelField] ?? <em>(no text)</em>}</span>
+          </label>
+        );
+      })}
+      {disagree.length > 0 && (
+        <p className="help warn">
+          The dictionary marks a different option correct in {disagree.join(', ')} (
+          {disagree.map((l) => `${l}: ${flagged[l]}`).join(', ')}). Choosing an option here fixes
+          every language.
+        </p>
+      )}
     </div>
   );
 }
