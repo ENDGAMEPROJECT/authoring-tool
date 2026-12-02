@@ -145,12 +145,26 @@ async function buildSimpleLocaleTemplate() {
 
   const CODE_LABELS = {
     algorithmRoom: 'Algorithm Control Room — entered from the Data Report',
-    adsCorridor: 'Ads Corridor — revealed under the poster',
+    adsCorridor: 'Ads Corridor — revealed under the posters',
     persuasion: 'Persuasion Lab — formed from the revealed letters',
     final: 'Final code',
   };
+  /* Two of these are NOT language-independent: each locale writes its own
+     poster copy and circles its own letters, so the wall spells a different
+     word per language (SAVE / CEBO / ANSA / TRIK). gameData.CODES holds only
+     the English one. Deriving the rest needs the posters' display order, which
+     lives in the room component, not in the dictionary — the game repo's
+     `npm run check:escapp` is what derives them properly. Flagged rather than
+     guessed, so the value here is never mistaken for the whole story. */
+  const LOCALISED = {
+    adsCorridor: 'rooms.ads.posters',
+    persuasion: 'rooms.persuasion.posters',
+  };
   const codeRows = Object.entries(codes).map(([id, value]) => ({
-    id, label: CODE_LABELS[id] ?? id, value: String(value),
+    id,
+    label: CODE_LABELS[id] ?? id,
+    value: String(value),
+    perLanguage: LOCALISED[id] ?? '',
   }));
   console.log(`  codes          ${codeRows.map((c) => `${c.id}=${c.value}`).join('  ')}`);
 
@@ -219,6 +233,9 @@ for (const lang of LANGS) {
       postsCount: u.stats?.postsCount ?? '',
     },
     puzzle: u.puzzle ?? { isBot: false },
+    // Not editable in the UI and uniform across every account, but carried so
+    // an untouched round trip returns exactly what it was given.
+    password: u.password ?? 'ECHO',
   }));
 }
 bundle.content.accounts = accounts;
@@ -236,10 +253,26 @@ for (const lang of LANGS) {
     return {
       id: `${base}-${n}`,
       username: p.username,
+      // Shown on the post itself, and it does not always match the account:
+      // 27 Spanish posts and 5 Finnish ones carry a different display name,
+      // and 6 Finnish posts a different avatar.
+      firstName: pick(p.firstName) ?? '',
+      lastName: pick(p.lastName) ?? '',
+      avatarURL: noteMedia(mediaUrl(p.avatarURL), `post author ${p.username}`),
       content: pick(p.content) ?? '',
+      type: p.type ?? 'image',
       mediaUrl: noteMedia(mediaUrl(p.mediaUrl), `post by ${p.username}`),
       createdAt: iso(p.createdAt),
       likes: { likeCount: p.likes?.likeCount ?? 0 },
+      comments: (p.comments ?? []).map((c, ci) => ({
+        id: `${base}-${n}-c${ci + 1}`,
+        username: c.username ?? '',
+        firstName: pick(c.firstName) ?? '',
+        lastName: pick(c.lastName) ?? '',
+        avatarURL: noteMedia(mediaUrl(c.avatarURL), `comment by ${c.username}`),
+        text: pick(c.text) ?? '',
+        createdAt: iso(c.createdAt),
+      })),
     };
   });
 }

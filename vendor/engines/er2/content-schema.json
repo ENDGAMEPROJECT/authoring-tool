@@ -326,6 +326,21 @@
           "required": true
         },
         {
+          "name": "firstName",
+          "type": "text",
+          "help": "The display name on the post. Usually the account's, but not always — some languages differ."
+        },
+        {
+          "name": "lastName",
+          "type": "text"
+        },
+        {
+          "name": "avatarURL",
+          "type": "image",
+          "profile": "avatar",
+          "help": "The avatar on the post. Usually the account's, but some posts override it."
+        },
+        {
           "name": "content",
           "type": "longtext",
           "required": true
@@ -344,6 +359,40 @@
           "name": "likes.likeCount",
           "type": "number",
           "default": 0
+        },
+        {
+          "name": "comments",
+          "type": "list",
+          "itemFields": [
+            {
+              "name": "username",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "firstName",
+              "type": "text"
+            },
+            {
+              "name": "lastName",
+              "type": "text"
+            },
+            {
+              "name": "avatarURL",
+              "type": "image",
+              "profile": "avatar"
+            },
+            {
+              "name": "text",
+              "type": "longtext",
+              "required": true
+            },
+            {
+              "name": "createdAt",
+              "type": "datetime"
+            }
+          ],
+          "help": "Replies shown under the post. Commenters need not be accounts."
         }
       ],
       "rules": [

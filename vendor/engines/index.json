@@ -10,9 +10,16 @@
       "escappRepo": "IGLUE-project/ECHO",
       "engineRef": "gh-pages",
       "published": "https://endgameproject.github.io/ECHO/",
-      "languages": ["en", "es", "fi", "sr"],
+      "languages": [
+        "en",
+        "es",
+        "fi",
+        "sr"
+      ],
       "timerMinutes": 20,
-      "accent": "#0affde"
+      "accent": "#0affde",
+      "thumbnail": "rooms/er2.jpg",
+      "thumbnailAlt": "The ECHO desktop, from endgameproject.github.io"
     },
     {
       "id": "er3",
@@ -23,9 +30,16 @@
       "escappRepo": null,
       "engineRef": "gh-pages",
       "published": "https://endgameproject.github.io/lastchance/",
-      "languages": ["en", "es", "fi", "sr"],
+      "languages": [
+        "en",
+        "es",
+        "fi",
+        "sr"
+      ],
       "timerMinutes": 40,
-      "accent": "#ff5500"
+      "accent": "#ff5500",
+      "thumbnail": "rooms/er3.jpg",
+      "thumbnailAlt": "The district map, from endgameproject.github.io"
     }
   ]
 }

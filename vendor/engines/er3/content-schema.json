@@ -123,7 +123,7 @@
       "layout": "parallel",
       "shape": "array",
       "idField": "id",
-      "help": "The codes players enter. Language-independent by design, so one value serves every locale.",
+      "help": "The codes players enter. Two of them are NOT the same in every language: each locale writes its own poster copy and circles its own letters, so the wall spells a different word (SAVE / CEBO / ANSA / TRIK). Those rows show the English value and name the dictionary keys that decide the rest.",
       "fields": [
         {
           "name": "id",
@@ -141,7 +141,12 @@
           "name": "value",
           "type": "text",
           "required": true,
-          "help": "What the player must enter."
+          "help": "What the player must enter. For a per-language code this is the default language's word only."
+        },
+        {
+          "name": "perLanguage",
+          "type": "text",
+          "help": "If set, the code is spelled out by these dictionary entries and differs per language — editing that text changes the code, and the Escapp solution must be re-derived (the game repo's `npm run check:escapp` does this)."
         }
       ],
       "rules": [
@@ -159,7 +164,7 @@
       "layout": "parallel",
       "shape": "array",
       "idField": "slug",
-      "help": "The same items are asked before and after, which is what makes the pair comparable. The wording lives in the dictionary under story.rounds; only the correct option and its analytics slugs live here.",
+      "help": "The same items are asked before and after, which is what makes the pair comparable. The wording lives in the dictionary under story.rounds — shown here so you can see what you are marking correct. Changing it updates the dictionary in every language too.",
       "fields": [
         {
           "name": "slug",
@@ -176,14 +181,22 @@
         },
         {
           "name": "correct",
-          "type": "enum",
+          "type": "optionsFrom",
           "options": [
             "A",
             "B",
             "C",
             "D"
           ],
-          "required": true
+          "required": true,
+          "source": {
+            "file": "locales",
+            "path": "story.rounds.{index}.options",
+            "valueField": "k",
+            "labelField": "text",
+            "correctField": "correct"
+          },
+          "help": "The option a player must choose. Shown with its real wording."
         },
         {
           "name": "options",
@@ -194,7 +207,7 @@
             "C",
             "D"
           ],
-          "help": "A slug per option naming the reasoning it represents, so reordering the options does not change the analytics."
+          "help": "Analytics slugs, one per option, naming the reasoning it represents rather than its on-screen letter — so reordering the options does not change the analytics. Not shown to players."
         }
       ],
       "rules": [
@@ -202,6 +215,11 @@
           "kind": "minCount",
           "min": 1,
           "message": "The pre/post-test needs at least one item."
+        },
+        {
+          "kind": "answerKeyInSync",
+          "field": "correct",
+          "message": "The answer key and the dictionary disagree about which option is correct."
         }
       ]
     },
