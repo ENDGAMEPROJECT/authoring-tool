@@ -217,9 +217,28 @@ async function buildEngineZip(report, { repo = REPO, out = 'engine.zip', label =
   let bytes = 0;
   let bakedBase = null;
 
+  let scrubbed = 0;
   for (const p of wanted) {
     let buf = await fetchRaw(ENGINE_REF, p, repo);
     bytes += buf.length;
+
+    /* A room's published build has its LRS endpoint and key inlined by Vite
+       at build time, so the JS carries a live credential. Vendoring that into
+       the editor would copy it into a second public place AND into every room
+       a teacher exports — their self-hosted room would quietly report to the
+       project's own LRS. Blank both: with neither set the engine's own check
+       (`isConfigured`) turns reporting off, which is the right default for a
+       shell that gets its settings from config.json at run time. */
+    if (p.endsWith('.js')) {
+      const before = buf.toString('utf8');
+      const after = before
+        .replace(/(["'])https?:\/\/[^"']*xAPI[^"']*\1/g, '""')
+        .replace(/(["'])Basic\s+[A-Za-z0-9+/=]{16,}\1/g, '""');
+      if (after !== before) {
+        scrubbed += 1;
+        buf = Buffer.from(after, 'utf8');
+      }
+    }
 
     // gh-pages is built with VITE_BASE_PATH=/ECHO/, so its HTML points at
     // absolute /ECHO/... paths. Rewrite the markup so the zip works in any
@@ -237,6 +256,9 @@ async function buildEngineZip(report, { repo = REPO, out = 'engine.zip', label =
   fs.writeFileSync(path.join(VENDOR, out), buf);
 
   report.push(`✓ ${out.padEnd(21)} ← ${repo}@${ENGINE_REF} (${wanted.length} files, ${mb(buf.length)})`);
+  if (scrubbed) {
+    report.push(`  ${' '.repeat(21)}   stripped a baked-in LRS endpoint/key from ${scrubbed} script(s)`);
+  }
   report.push(`  ${' '.repeat(21)}   ${skipped} media file(s) excluded — room media belongs in the content bundle`);
 
   if (bakedBase) {
