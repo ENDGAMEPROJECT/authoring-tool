@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "sync-engine": "node scripts/sync-engine.mjs",
     "check-engine": "node scripts/sync-engine.mjs --check",
-    "build-template": "node scripts/build-template.mjs"
+    "build-template": "node scripts/build-template.mjs",
+    "vendor": "node scripts/sync-engine.mjs --room er2 && node scripts/build-template.mjs --room er2 && node scripts/sync-engine.mjs --room er3 && node scripts/build-template.mjs --room er3"
   },
   "dependencies": {
     "exceljs": "^4.4.0",
