@@ -300,7 +300,8 @@
           "where": {
             "puzzle.isBot": true
           },
-          "message": "Every bot needs at least one indicator marked mandatory. Without one the quiz accepts any answer, including an empty one."
+          "message": "No indicator is marked mandatory for this bot, so its quiz accepts any answer — including an empty one. Deliberate in some rooms; worth a look if it is not.",
+          "severity": "warning"
         }
       ]
     },
@@ -798,6 +799,14 @@
         "help": "Standalone rooms are self-hosted. Escapp rooms are served and embedded by an Escapp instance."
       },
       {
+        "name": "escapp.locale",
+        "type": "languageRef",
+        "showIf": {
+          "platform": "escapp"
+        },
+        "help": "Pin the room to one language, passed to the app as ?locale=… Leave empty and the app follows the language Escapp reports for the participant."
+      },
+      {
         "name": "router",
         "type": "enum",
         "options": [
@@ -827,6 +836,69 @@
           "platform": "standalone"
         },
         "help": "Base64 key:secret. Visible to anyone who opens the deployed room — use a write-only LRS key."
+      },
+      {
+        "name": "escapp.level",
+        "type": "enum",
+        "options": [
+          "primary",
+          "secondary",
+          "vet",
+          "higher",
+          "adult",
+          "unspecified",
+          "general",
+          "other"
+        ],
+        "default": "secondary",
+        "showIf": {
+          "platform": "escapp"
+        },
+        "help": "Who the room is for. 'unspecified' is fine if it suits several."
+      },
+      {
+        "name": "escapp.field",
+        "type": "enum",
+        "options": [
+          "00",
+          "01",
+          "02",
+          "03",
+          "04",
+          "05",
+          "06",
+          "07",
+          "08",
+          "09",
+          "10"
+        ],
+        "optionLabels": {
+          "00": "00 · Generic programmes",
+          "01": "01 · Education",
+          "02": "02 · Arts and humanities",
+          "03": "03 · Social sciences, journalism and information",
+          "04": "04 · Business, administration and law",
+          "05": "05 · Natural sciences and mathematics",
+          "06": "06 · Information and communication technologies",
+          "07": "07 · Engineering and construction",
+          "08": "08 · Agriculture",
+          "09": "09 · Health and welfare",
+          "10": "10 · Services"
+        },
+        "default": "06",
+        "showIf": {
+          "platform": "escapp"
+        },
+        "help": "Subject area, by the ISCED broad-field code Escapp uses."
+      },
+      {
+        "name": "escapp.subjects",
+        "type": "text",
+        "showIf": {
+          "platform": "escapp"
+        },
+        "default": "artificial intelligence, social media, media literacy",
+        "help": "Comma-separated topics, shown on the room's Escapp page."
       }
     ],
     "rules": [
@@ -842,7 +914,11 @@
         "kind": "requiredIf",
         "message": "Required for the selected platform."
       }
-    ]
+    ],
+    "fixed": {
+      "escapp.license": "CC BY-NC-SA"
+    },
+    "_fixedNote": "Values the room always carries and a teacher does not choose. Written into the export and shown in the Escapp panel, not offered as a field."
   },
   "navigation": [
     {
@@ -971,7 +1047,7 @@
     }
   ],
   "escappPuzzles": {
-    "_note": "Escapp grades answers server-side against solutions configured in its authoring UI. Some of those solutions depend on this room's content, so the editor computes them. Source: IGLUE-project/ECHO src/constants/escapp.js.",
+    "_note": "Taken from a working ECHO room on an Escapp instance (escape-room-1). Escapp identifies a puzzle by its position, so this order IS the configuration. Titles and validators match that room; the pre-test is deliberately ungraded.",
     "linkedPuzzleIds": [
       1,
       2,
@@ -982,32 +1058,38 @@
     "puzzles": [
       {
         "id": 1,
-        "title": "Pre-test (onboarding quiz)",
-        "derivedFrom": "final",
-        "format": "Correct statement ids, ascending, ';'-joined."
+        "title": "Pre-test",
+        "validator": "regex",
+        "fixed": ".;.;.;.;.",
+        "format": "Any five answers count. The pre-test records what the player believed beforehand, so grading it would both spoil that measurement and let a test nobody is meant to pass block the room."
       },
       {
         "id": 2,
-        "title": "Challenge 1 · Suspicious accounts",
+        "title": "Accounts",
+        "validator": "exact",
         "derivedFrom": "sampling",
         "format": "One digit per sampled account in on-screen order: 1 = human, 0 = bot."
       },
       {
         "id": 3,
-        "title": "Challenge 2 · AI-generated content",
+        "title": "Generative AI",
+        "validator": "exact",
         "fixed": "AICONTENT",
         "format": "Fixed token; this puzzle can only be completed in-app."
       },
       {
         "id": 4,
-        "title": "Challenge 3 · Incorrect uses of AI",
+        "title": "Uses of AI",
+        "validator": "exact",
         "derivedFrom": "challenge3",
-        "format": "One index per case shown, ';'-joined. The correct option is always index 0."
+        "format": "Chosen option index per case, ';'-joined. The correct option is always index 0."
       },
       {
         "id": 5,
-        "title": "Final challenge · Community note",
+        "title": "Community Note",
+        "validator": "exact",
         "derivedFrom": "final",
+        "score": 50,
         "format": "Correct statement ids, ascending, ';'-joined."
       }
     ]

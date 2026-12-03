@@ -4,7 +4,9 @@
  * derived here — used both by the Deployment panel and by the exported
  * package, so the two can never disagree.
  *
- * Reference: IGLUE-project/ECHO src/constants/escapp.js.
+ * Reference: IGLUE-project/ECHO src/constants/escapp.js for ECHO, and the Last
+ * Chance Escapp port's src/game/escapp.js — whose own `npm run check:escapp`
+ * derives the same values from the game and fails if they drift.
  */
 import { schema } from './schema.js';
 
@@ -16,6 +18,68 @@ export function escappSolutions(project) {
 
 function solutionFor(puzzle, project) {
   if (puzzle.fixed) return { value: puzzle.fixed };
+
+  /* ---- Last Chance ---- */
+
+  /* The pre-test is deliberately ungraded: a permissive regex, one group per
+     item, so any complete set of answers counts. Its LENGTH still has to match
+     the item bank, or a room with four questions could never be submitted. */
+  if (puzzle.derivation === 'onePerItem') {
+    const count = (project.content.testItems ?? []).length;
+    if (!count) return { value: null, warning: 'The pre/post-test has no items yet.' };
+    return { value: `^${Array(count).fill('[A-D]').join(';')}$` };
+  }
+
+  /* The post-test IS graded, on the answer key. */
+  if (puzzle.derivation === 'correctLetters') {
+    const items = project.content.testItems ?? [];
+    const letters = items.map((i) => i.correct).filter(Boolean);
+    if (!items.length) return { value: null, warning: 'The pre/post-test has no items yet.' };
+    if (letters.length !== items.length) {
+      return { value: null, warning: 'Some test items have no correct answer marked.' };
+    }
+    return { value: letters.join(';') };
+  }
+
+  /* A code spelled out of translated copy: each language circles its own
+     letters, so the wall spells a different word and Escapp — which holds one
+     solution per puzzle — needs an alternation of all of them. Miss one and
+     that language cannot finish the room. The on-wall order is not the order
+     the posters appear in the dictionary, which is what letterOrder carries. */
+  if (puzzle.derivation === 'letterAlternation') {
+    const [, dotted] = String(puzzle.derivedFrom ?? '').split('locales:');
+    const parts = (dotted ?? '').split('.');
+    const field = parts.pop();
+    const langs = project.manifest.languages ?? [];
+    const words = [];
+    const missing = [];
+    for (const lang of langs) {
+      const list = at(project.content.locales?.[lang], parts);
+      if (!Array.isArray(list) || !list.length) { missing.push(lang); continue; }
+      const order = puzzle.letterOrder ?? list.map((_, i) => i);
+      const word = order.map((i) => list[i]?.[field] ?? '').join('').toUpperCase();
+      if (word.length !== order.length) { missing.push(lang); continue; }
+      if (!words.includes(word)) words.push(word);
+    }
+    if (missing.length || !words.length) {
+      return {
+        value: words.length ? `^(${words.join('|')})$` : null,
+        warning: `No code could be read off the posters in ${missing.join(', ') || 'any language'} `
+          + `(${parts.join('.')}[].${field}), so that language could not finish this puzzle.`,
+      };
+    }
+    return { value: `^(${words.join('|')})$` };
+  }
+
+  if (String(puzzle.derivedFrom ?? '').startsWith('codes.')) {
+    const id = puzzle.derivedFrom.slice('codes.'.length);
+    const row = (project.content.codes ?? []).find((c) => c.id === id);
+    return row?.value
+      ? { value: String(row.value) }
+      : { value: null, warning: `There is no code called "${id}" to open this puzzle with.` };
+  }
+
+  /* ---- ECHO ---- */
 
   if (puzzle.derivedFrom === 'final') {
     const ids = (project.content.final ?? [])
@@ -58,3 +122,5 @@ function solutionFor(puzzle, project) {
 
   return { value: null };
 }
+
+const at = (obj, keys) => keys.reduce((o, k) => (o == null ? undefined : o[k]), obj);

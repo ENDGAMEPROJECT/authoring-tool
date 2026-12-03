@@ -1,29 +1,29 @@
 {
-  "syncedAt": "2026-12-03T07:03:33.590Z",
+  "syncedAt": "2026-12-03T12:27:19.991Z",
   "source": "ENDGAMEPROJECT/ECHO@main",
   "repo": "ENDGAMEPROJECT/ECHO",
   "ref": "main",
   "engineRef": "ENDGAMEPROJECT/ECHO@gh-pages",
   "escappRepo": "IGLUE-project/ECHO",
   "escappEngineRef": "IGLUE-project/ECHO@gh-pages",
-  "commit": "d47b4529c0d0",
-  "engineBakedBase": "/ECHO/",
+  "commit": "18afe32b697c",
+  "engineBakedBase": null,
   "files": {
     "src/constants/langs/en.js": {
       "role": "locales shape",
-      "sha": "dd1167991235d6cd220a39f14d9288d658061883"
+      "sha": "9248e3d0b5d34d2929ca1e2e1d7a6d5549dbf8fe"
     },
     "src/constants/langs/es.js": {
       "role": "locales shape",
-      "sha": "adeb1344162738fef5e9969f5658959cad850c56"
+      "sha": "c41a944df6887a8425886c04af5995b7e8d2824a"
     },
     "src/constants/langs/fi.js": {
       "role": "locales shape",
-      "sha": "d363682cbf4f26c2381ad9b8eab92593e9b44338"
+      "sha": "5c2255cfd532fcd3d9ef4df9d1b844d5c8624c38"
     },
     "src/constants/langs/sr.js": {
       "role": "locales shape",
-      "sha": "c527da6bbf7f71583da054325f41f837563011e6"
+      "sha": "aa08b55544a994fc0bc11fe703e5d32f0842d669"
     },
     "src/backend/db/users_en.jsx": {
       "role": "accounts shape",
@@ -31,7 +31,7 @@
     },
     "src/backend/db/posts_en.jsx": {
       "role": "posts shape",
-      "sha": "3190cdc8753a0c8ca75c777c14d80683dfc17809"
+      "sha": "5cb4530474b724362209f871ee9d2b542717b7d4"
     },
     "src/backend/db/posts_echo.jsx": {
       "role": "postsEcho shape",
@@ -47,7 +47,7 @@
     },
     "src/pages/AIContent/AIContent.json": {
       "role": "challenge2 shape",
-      "sha": "35c31161a73f1a41e45673b4ad5eeb24b1c526dc"
+      "sha": "5105929910ba479079267aca32656ff3973334d0"
     },
     "src/pages/AIIncorrectUses/AIIncorrectUses.json": {
       "role": "challenge3 shape",
@@ -55,7 +55,7 @@
     },
     "src/pages/CommunityNote/CommunityNoteStatements.json": {
       "role": "final shape",
-      "sha": "f3208e024381d966fd3353464722290f2fa89936"
+      "sha": "7561a1b35a942ed7e4005a700f93fc4b97c94c93"
     },
     "src/contexts/StatsProvider.jsx": {
       "role": "timer duration -> manifest timer.durationMs",

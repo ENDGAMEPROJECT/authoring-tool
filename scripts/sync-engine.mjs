@@ -95,6 +95,11 @@ const WATCH_BY_ROOM = {
     ['src/i18n/locales/fi.js', 'locales shape'],
     ['src/i18n/locales/sr.js', 'locales shape'],
     ['src/i18n/locales/characters.js', 'per-language character names'],
+    ['src/game/settings.js', 'countdown -> manifest timer.durationMs'],
+    ['src/game/gameData.js', 'the puzzle codes -> codes.json'],
+    ['src/game/testItems.js', 'the pre/post-test answer key -> test-items.json'],
+    ['src/game/assets.js', 'asset URLs must resolve against manifest media.baseUrl'],
+    ['src/game/xapi.js', 'xAPI config must come from runtime config.json'],
     ['src/game/GameContext.jsx', 'timer + screen flow'],
     ['src/rooms/AdsCorridor.jsx', 'puzzle content'],
     ['src/rooms/AlgorithmRoom.jsx', 'puzzle content'],
@@ -112,13 +117,25 @@ const WATCH = WATCH_BY_ROOM[ROOM.id] ?? [];
 
 
 /**
- * Only these engine-build paths are vendored. An allowlist rather than an
- * extension blocklist, because gh-pages contains media files with no extension
- * at all (assets/feed/Alex_image and three siblings) that a blocklist misses.
+ * What to leave out of a vendored engine: the room's media, and nothing else.
+ *
+ * This was an allowlist of index.html plus assets/*.js|css, which silently
+ * dropped everything an Escapp build needs in order to run — escapp.js (the
+ * Escapp client itself), css/, fonts/ and the client's own images/. The app
+ * then loaded with no way to talk to Escapp at all.
+ *
+ * Room media sits under assets/<subdir>/ (users, posts, feed) or is a media
+ * file directly under assets/, while the built bundle is assets/<file>.js|css.
+ * That distinction is the whole rule, and the path test comes first so the
+ * extensionless files under assets/feed/ are caught by it.
  */
-const ENGINE_ALLOW = (p) =>
-  ['index.html', '404.html', '_redirects'].includes(p) ||
-  /^assets\/[^/]+\.(js|css|map|woff2?|svg)$/.test(p);
+const MEDIA_EXT = /\.(png|jpe?g|gif|webp|avif|bmp|tiff?|mp4|webm|mov|m4v|ogv|mp3|wav|ogg)$/i;
+const ENGINE_ALLOW = (p) => !(
+  /^assets\/[^/]+\//.test(p) ||
+  (p.startsWith('assets/') && MEDIA_EXT.test(p)) ||
+  /^(\.|public\/|dist\/)/.test(p) ||
+  p.endsWith('.DS_Store')
+);
 
 const api = async (url, accept = 'application/vnd.github+json') => {
   const res = await fetch(url, {
@@ -191,6 +208,13 @@ const watchSnapshot = (tree) =>
 
 // --- engine build -----------------------------------------------------------
 async function buildEngineZip(report, { repo = REPO, out = 'engine.zip', label = 'engine' } = {}) {
+  /* Where the stripped artwork is served from. The room's media is not in this
+     shell (315 MB of it) and the engine does not read a content bundle yet, so
+     './' would resolve to files that are not there. Each room publishes a
+     build; the Escapp fork publishes its own. */
+  const assetBase = (label === 'escapp'
+    ? (ROOM.escappPublished || ROOM.published)
+    : ROOM.published) || './';
   // A published release asset is the right source once the repo starts cutting
   // them — for Escapp that would be the output of its own `npm run package`.
   const rel = await api(`https://api.github.com/repos/${repo}/releases/latest`);
@@ -218,6 +242,13 @@ async function buildEngineZip(report, { repo = REPO, out = 'engine.zip', label =
   let bakedBase = null;
 
   let scrubbed = 0;
+  let rebased = 0;
+  // index.html sorts before assets/, so the base is known by the time the
+  // scripts are rewritten; keep it in its own variable so order cannot bite.
+  let htmlBase = detectBase(
+    await fetchRaw(ENGINE_REF, wanted.find((x) => x.endsWith('index.html')) ?? wanted[0], repo)
+      .then((b) => b.toString('utf8'))
+      .catch(() => ''));
   for (const p of wanted) {
     let buf = await fetchRaw(ENGINE_REF, p, repo);
     bytes += buf.length;
@@ -245,9 +276,50 @@ async function buildEngineZip(report, { repo = REPO, out = 'engine.zip', label =
     // directory. See the warning below for why this is only half a fix.
     if (p.endsWith('.html')) {
       const text = buf.toString('utf8');
-      const fixed = text.replace(/(?:src|href)="\/[^/"]+\//g, (m) => m.replace(/="\/[^/"]+\//, '="./'));
-      if (fixed !== text) bakedBase = detectBase(text);
+      const found = detectBase(text);
+      // The baked prefix as it appears in the markup, without its slashes.
+      const base0 = (found ?? '').replace(/^\/|\/$/g, '') + '/';
+      /* The markup references two kinds of file: ones that survive in this
+         shell (the bundle, escapp.js, the stylesheets) and ones stripped as
+         room media (the favicon and the icons under assets/). The first kind
+         resolves beside the page; the second has to come from the published
+         build or it 404s. Both absolute ("/ECHO/x") and already-relative
+         ("assets/x") references appear, so both are rewritten. */
+      const here = new Set(wanted);
+      const fixed = text.replace(/((?:src|href)=")([^"]+)"/g, (whole, lead, ref) => {
+        if (/^(https?:)?\/\//.test(ref) || ref.startsWith('data:') || ref.startsWith('#')) return whole;
+        const rest = ref.replace(/^\.?\//, '').replace(new RegExp(`^${base0}`), '');
+        return `${lead}${here.has(rest) ? './' + rest : assetBase + rest}"`;
+      });
+      if (fixed !== text) bakedBase = found;
       buf = Buffer.from(fixed, 'utf8');
+      htmlBase = htmlBase || found;
+    }
+
+    /* Vite inlines the base path into the bundle as well as the markup, so
+       rewriting only the HTML leaves a router mounted at /ECHO/ and an
+       assetPath() prefixing /ECHO/. Served from anywhere else — an Escapp
+       webapp asset lives at /assets/<id>/index.html — no route matches and the
+       page renders blank.
+
+       The router must mount at the page, so its basename is emptied. The
+       asset prefix is a different problem: the room's artwork is stripped out
+       of this shell (315 MB of it), and the engine does not read a content
+       bundle yet, so './' would resolve to files that are not there. Pointing
+       it at the published build instead keeps the upload at a few megabytes
+       and the room looking right. The cost is that artwork is fetched from
+       that site, which an Escapp room — online by definition — can do. */
+    const base = htmlBase || bakedBase;
+    if (base && p.endsWith('.js')) {
+      const before = buf.toString('utf8');
+      const after = before
+        .split(`basename:"${base}"`).join('basename:""')
+        .split(`basename:'${base}'`).join("basename:''")
+        .split(base).join(assetBase);
+      if (after !== before) {
+        rebased += 1;
+        buf = Buffer.from(after, 'utf8');
+      }
     }
     zip.file(p, buf);
   }
@@ -259,9 +331,12 @@ async function buildEngineZip(report, { repo = REPO, out = 'engine.zip', label =
   if (scrubbed) {
     report.push(`  ${' '.repeat(21)}   stripped a baked-in LRS endpoint/key from ${scrubbed} script(s)`);
   }
+  if (rebased) {
+    report.push(`  ${' '.repeat(21)}   rebased ${rebased} script(s): router off "${htmlBase || bakedBase}", artwork from ${assetBase}`);
+  }
   report.push(`  ${' '.repeat(21)}   ${skipped} media file(s) excluded — room media belongs in the content bundle`);
 
-  if (bakedBase) {
+  if (bakedBase && !rebased) {
     report.push('');
     report.push(`⚠ ${repo}@${ENGINE_REF} was built with base "${bakedBase}". The HTML has been rewritten to`);
     report.push('  relative paths, but assetPath() reads import.meta.env.BASE_URL, which Vite');
@@ -286,14 +361,14 @@ if (CHECK_ONLY) {
   const drift = diffWatch(tree, previous);
   console.log(`Room:      ${ROOM.id} — ${ROOM.name}\nSource:    ${source}\nLast sync: ${previous.syncedAt} (${previous.source} @ ${previous.commit ?? 'unknown'})\n`);
   if (!drift.length) {
-    console.log('✓ No drift. The vendored schema matches what ER2 looks like.');
+    console.log(`✓ No drift. The vendored schema matches what ${ROOM.name} looks like.`);
   } else {
     console.log(`⚠ ${drift.length} watched file(s) changed since the last sync:\n`);
     for (const [rel, role, how] of drift) {
       console.log(`  ${how.padEnd(18)} ${rel}`);
       console.log(`  ${' '.repeat(18)} ↳ re-check: ${role}\n`);
     }
-    console.log('Update content/schema.json in ER2, then run `npm run sync-engine` here.');
+    console.log(`Update content/schema.json in ${REPO}, then run \`npm run sync-engine -- --room ${ROOM.id}\` here.`);
     process.exitCode = 2;
   }
   process.exit();
@@ -337,8 +412,16 @@ let escappEngine = null;
 if (LOCAL && !argv.includes('--engine-remote')) {
   report.push('• engines              skipped (--local syncs the contract only; drop --local to refresh them)');
 } else {
-  engine = await buildEngineZip(report, { repo: REPO, out: 'engine.zip', label: 'standalone' });
-  if (ESCAPP_REPO) {
+  if (ROOM.enginePinned) {
+    // Committed on purpose: fetching would replace a build that can read a
+    // content bundle with a published one that cannot.
+    report.push('• engine.zip           pinned in this repo, left alone (enginePinned in the registry)');
+  } else {
+    engine = await buildEngineZip(report, { repo: REPO, out: 'engine.zip', label: 'standalone' });
+  }
+  if (ROOM.escappEnginePinned) {
+    report.push('• engine-escapp.zip    pinned in this repo, left alone (escappEnginePinned in the registry)');
+  } else if (ESCAPP_REPO) {
     escappEngine = await buildEngineZip(report, {
       repo: ESCAPP_REPO, out: 'engine-escapp.zip', label: 'escapp',
     });
@@ -365,7 +448,7 @@ fs.writeFileSync(MANIFEST, JSON.stringify({
 console.log(`Room:   ${ROOM.id} — ${ROOM.name}\nSource: ${source}\n`);
 for (const line of report) console.log(line ? '  ' + line : '');
 if (drift.length) {
-  console.log(`\n  ${drift.length} watched ER2 file(s) changed since the previous sync:`);
+  console.log(`\n  ${drift.length} watched ${ROOM.name} file(s) changed since the previous sync:`);
   for (const [rel, , how] of drift) console.log(`    ${how.padEnd(18)} ${rel}`);
 }
-console.log('\n✓ sync-manifest.json written. Use `npm run check-engine` to spot ER2 drift.');
+console.log(`\n✓ sync-manifest.json written. Use \`npm run check-engine -- --room ${ROOM.id}\` to spot drift.`);

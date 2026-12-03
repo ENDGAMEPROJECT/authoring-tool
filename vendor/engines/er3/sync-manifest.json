@@ -1,13 +1,13 @@
 {
-  "syncedAt": "2026-12-03T07:03:36.813Z",
+  "syncedAt": "2026-12-03T14:42:30.516Z",
   "source": "ENDGAMEPROJECT/lastchance@main",
   "repo": "ENDGAMEPROJECT/lastchance",
   "ref": "main",
   "engineRef": "ENDGAMEPROJECT/lastchance@gh-pages",
-  "escappRepo": null,
+  "escappRepo": "ENDGAMEPROJECT/lastchance-escapp",
   "escappEngineRef": null,
   "commit": "445a48ad34cf",
-  "engineBakedBase": "/lastchance/",
+  "engineBakedBase": null,
   "files": {
     "src/i18n/locales/en.js": {
       "role": "locales shape (generated from the translation Sheet)",
@@ -28,6 +28,26 @@
     "src/i18n/locales/characters.js": {
       "role": "per-language character names",
       "sha": "3907265491e09850083483ea8d1c5b1c6c88ebb4"
+    },
+    "src/game/settings.js": {
+      "role": "countdown -> manifest timer.durationMs",
+      "sha": "c8a21302ce9ad7366825bca2937527e0f3b7f622"
+    },
+    "src/game/gameData.js": {
+      "role": "the puzzle codes -> codes.json",
+      "sha": "f198d18207ab05e9c7004bd343c458a2bb5172ae"
+    },
+    "src/game/testItems.js": {
+      "role": "the pre/post-test answer key -> test-items.json",
+      "sha": "aaeca90b74497a71077ca271e7bc59320c7116c8"
+    },
+    "src/game/assets.js": {
+      "role": "asset URLs must resolve against manifest media.baseUrl",
+      "sha": "b77f28a1cd15278bdbcd3d10ff206e6a44149102"
+    },
+    "src/game/xapi.js": {
+      "role": "xAPI config must come from runtime config.json",
+      "sha": "cd5ce9e9f95c5b9fb33b9bbdb75d8718d3505dcb"
     },
     "src/game/GameContext.jsx": {
       "role": "timer + screen flow",

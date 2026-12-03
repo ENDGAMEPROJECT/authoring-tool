@@ -89,7 +89,9 @@ function Control({ field, value, media, onChange, ctx, row }) {
       return (
         <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
           <option value="">—</option>
-          {field.options.map((o) => <option key={o} value={o}>{o}</option>)}
+          {field.options.map((o) => (
+            <option key={o} value={o}>{field.optionLabels?.[o] ?? o}</option>
+          ))}
         </select>
       );
 
@@ -129,6 +131,14 @@ function Control({ field, value, media, onChange, ctx, row }) {
           value={Array.isArray(value) ? value.join(', ') : ''}
           onChange={(e) => onChange(e.target.value.split(',').map((s) => s.trim()).filter(Boolean))}
         />
+      );
+
+    case 'languageRef':
+      return (
+        <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+          <option value="">{field.emptyLabel ?? '— follow Escapp —'}</option>
+          {(ctx?.langs ?? []).map((l) => <option key={l} value={l}>{l}</option>)}
+        </select>
       );
 
     case 'languageList':

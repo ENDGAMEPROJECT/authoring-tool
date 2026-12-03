@@ -58,6 +58,9 @@ function checkFields(rows, file, where, out) {
 function checkRule(rule, { project, file, lang, rows, manifest }, out) {
   const where = file ? `${file.title}${lang ? ` (${lang})` : ''}` : 'Room settings';
   const msg = rule.message ?? rule.kind;
+  // Not every rule describes something broken. A rule that declares a severity
+  // gets it; the rest stay errors.
+  const sev = rule.severity ?? 'error';
 
   switch (rule.kind) {
     case 'minCountWhere': {
@@ -78,7 +81,7 @@ function checkRule(rule, { project, file, lang, rows, manifest }, out) {
         if (get(r, field) !== want) return;
         const indicators = (file.fields ?? []).filter((f) => f.type === 'indicator');
         const hasMandatory = indicators.some((f) => get(r, f.name)?.mandatory === true);
-        if (!hasMandatory) out.push(err(`${where} #${i + 1}`, msg));
+        if (!hasMandatory) out.push(err(`${where} #${i + 1}`, msg, sev));
       });
       break;
     }

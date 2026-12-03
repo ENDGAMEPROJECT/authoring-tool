@@ -13,6 +13,18 @@ import { EndgameLogo, EuCofunded, LiveRoomLink } from './components/Brand.jsx';
 import EscappPanel from './components/EscappPanel.jsx';
 import PlatformGuide from './components/PlatformGuide.jsx';
 
+/**
+ * The two exports are different things for different places — one is a site you
+ * host, the other a room Escapp imports — and only the second contains
+ * escape-room.json. Identical filenames made uploading the wrong one easy, and
+ * Escapp's complaint ("escape-room.json not found at ZIP root") does not say
+ * which mistake was made.
+ */
+const exportFilename = (project) => {
+  const id = project.manifest.id || 'room';
+  return project.config.platform === 'escapp' ? `${id}-escapp.zip` : `${id}-selfhosted.zip`;
+};
+
 /** Dark by default, like endgameproject.github.io; the choice is remembered. */
 function useTheme() {
   const [theme, setTheme] = useState(() => {
@@ -55,7 +67,7 @@ export default function App() {
     setBusy('Building…');
     try {
       download(await exportRoom(project, { target: project.config.platform }),
-        `${project.manifest.id || 'room'}.zip`);
+        exportFilename(project));
     } catch (e) { alert(e.message); } finally { setBusy(null); }
   };
 
@@ -189,9 +201,11 @@ export default function App() {
             if (found.some((i) => i.severity === 'error')) { setIssues(found); setBlockedExport(true); return; }
             setBusy('Building…');
             try {
-              download(await exportRoom(project, { target: project.config.platform }), `${project.manifest.id || 'room'}.zip`);
+              download(await exportRoom(project, { target: project.config.platform }), exportFilename(project));
             } catch (e) { alert(e.message); } finally { setBusy(null); }
-          }}>Export room</button>
+          }}>
+            {project.config.platform === 'escapp' ? 'Export for Escapp' : 'Export to self-host'}
+          </button>
         </header>
 
         {busy && <p className="busy">{busy}</p>}
@@ -374,6 +388,7 @@ function ObjectEditor({ fields, value, langs, media, onChange }) {
           row={value}
           langs={langs}
           media={media}
+          ctx={{ langs }}
           onChange={onChange}
         />
       ))}

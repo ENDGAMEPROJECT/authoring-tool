@@ -63,7 +63,14 @@ async function readModule(rel, exportName, prelude = '') {
   let src = await readSource(rel);
   // ER2 ends statements with semicolons, ER3 does not — match the whole line.
   src = src.replace(/^\s*import\s[^\n]*$/gm, '');
-  const shim = `const uuid = () => '';\nconst formatDate = () => new Date().toISOString();\n${prelude}`;
+  /* The engines now read their own content through a loader (content/external.js)
+     that is absent here, because imports are stripped. Stubbed to the "no bundle"
+     answer — which is exactly what this script wants: the values the app is BUILT
+     with are what the template records. */
+  const shim = `const uuid = () => '';\nconst formatDate = () => new Date().toISOString();\n`
+    + `const roomSetting = (path, fallback) => fallback;\n`
+    + `const externalCodes = () => null;\nconst externalTestItems = () => null;\n`
+    + `const mediaBase = () => '';\n${prelude}`;
   const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'er2-')), 'mod.mjs');
   fs.writeFileSync(tmp, shim + src);
   const mod = await import(`file://${tmp}`);
@@ -174,6 +181,9 @@ async function buildSimpleLocaleTemplate() {
   console.log(`  testItems      ${itemRows.length} items, correct: ${itemRows.map((i) => i.correct).join('')}`);
   console.log(`  timer          ${settings.timerMinutes} min`);
 
+  /* The slug the game's own xapi.js hangs its activity ids off. */
+  const XAPI_SLUG = ROOM.id === 'er3' ? 'lastchance' : ROOM.id;
+
   const manifest = {
     id: ROOM.id === 'er3' ? 'last-chance' : ROOM.id,
     title: Object.fromEntries(LANGS.map((l) => [l, ROOM.name])),
@@ -183,7 +193,15 @@ async function buildSimpleLocaleTemplate() {
     defaultLanguage: DEFAULT_LANG,
     timer: { durationMs: (settings.timerMinutes ?? ROOM.timerMinutes ?? 40) * 60 * 1000 },
     branding: { logo: '' },
-    xapi: { activityIdBase: PUBLISHED || `https://endgameproject.github.io/${ROOM.id}` },
+    /* The room's media stays where it already is. It is about 40 MB against a
+       few hundred kilobytes of code, so an exported room points at the site
+       that serves it rather than carrying a copy — see the engine's
+       content/external.js mediaBase(). */
+    media: { baseUrl: PUBLISHED || `https://endgameproject.github.io/${ROOM.id}/` },
+    /* NOT the published site: an xAPI activity id is an identifier, and the
+       engine's own namespace is this one. Pointing it at the web page would
+       rename every activity the published room already reports under. */
+    xapi: { activityIdBase: `https://endgameproject.github.io/xapi/escape-rooms/${XAPI_SLUG}` },
   };
 
   fs.rmSync(OUT, { recursive: true, force: true });
@@ -372,11 +390,30 @@ bundle.content.credits = [...media.keys()].sort().map((url) => ({
 console.log(`  credits        ${bundle.content.credits.length} referenced images`);
 
 // --- manifest ---------------------------------------------------------------
+/* The description Escapp shows on the room's page: what the room is, then the
+   funding statement these rooms carry — the shape a working ECHO room uses.
+   English is written here, Finnish taken verbatim from that room. Spanish and
+   Serbian are left blank rather than machine translated: translations for these
+   rooms come from the translation sheet, and the editor flags the gap. */
+const FUNDING = {
+  en: 'This activity is co-funded by the European Union and developed as part of the IGLUE project '
+    + 'of the Erasmus+ programme (2024-1-ES01-KA220-HED-000256356) and the ENDGAME project of the '
+    + 'Creative Europe programme (CREA) (101185763).',
+  fi: 'Tämä aktiviteetti on Euroopan unionin osarahoittama, ja se on kehitetty osana Erasmus+ '
+    + '-ohjelman IGLUE-projektia (2024-1-ES01-KA220-HED-000256356) ja Luova Eurooppa -ohjelman '
+    + '(CREA) ENDGAME-projektia (101185763).',
+};
+const SUMMARY = {
+  en: 'An educational escape room about artificial intelligence in social media.',
+  fi: 'Opettavainen pakohuone tekoälystä sosiaalisessa mediassa.',
+};
+const describe = (l) => (SUMMARY[l] && FUNDING[l]) ? `<p>${SUMMARY[l]}</p>\n\n<p>${FUNDING[l]}</p>` : '';
+
 const videoSlot = (name) => Object.fromEntries(LANGS.map((l) => [l, `${PUBLISHED}/assets/${name}_${l}.mp4`]));
 bundle.manifest = {
   id: 'echo-social-media',
   title: Object.fromEntries(LANGS.map((l) => [l, locales[l]?.header?.appName ?? 'ECHO'])),
-  description: { en: 'The original ECHO social-media escape room about disinformation and AI.' },
+  description: Object.fromEntries(LANGS.map((l) => [l, describe(l)]).filter(([, v]) => v)),
   author: 'ENDGAME project',
   languages: LANGS,
   defaultLanguage: DEFAULT_LANG,

@@ -7,6 +7,7 @@
  */
 import { schema, files, isParallel, pathFor, activeRoomId } from './schema.js';
 import { loadTemplateFile, hasTemplateFor } from './rooms.js';
+import { defaultConfig } from './project.js';
 
 export const hasTemplate = (roomId = activeRoomId) => hasTemplateFor(roomId);
 
@@ -37,7 +38,7 @@ export async function loadTemplate() {
     manifest: structuredClone(manifest),
     content,
     media: {},
-    config: { platform: 'standalone', router: 'history' },
+    config: defaultConfig(),
     _meta: { from: 'template', schemaVersion: schema.schemaVersion },
   };
 }

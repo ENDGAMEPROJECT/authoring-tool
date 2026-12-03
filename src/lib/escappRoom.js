@@ -14,10 +14,10 @@
  * directory at assets/<assetId>/<fileId>/.
  */
 
-const localised = (v, lang) => (v && typeof v === 'object' ? v[lang] ?? Object.values(v)[0] : v) ?? '';
+import { schema, activeRoomId } from './schema.js';
+import { roomById } from './rooms.js';
 
-/** Escapp puzzle n <- our hint group. Puzzle 1 is the pre-test, which has none. */
-const HINT_GROUP_FOR_PUZZLE = { 2: '1', 3: '2', 4: '3', 5: '4' };
+const localised = (v, lang) => (v && typeof v === 'object' ? v[lang] ?? Object.values(v)[0] : v) ?? '';
 
 const ER_ID = 1;
 const ATTACHMENT_ID = 1;
@@ -34,58 +34,63 @@ export const webappZipPrefix = (fileId) => `assets/${WEBAPP_ASSET_ID}/${fileId}`
 export const attachmentZipPath = (name) => `attachment/${ATTACHMENT_ID}/${name}`;
 
 export function escapeRoomJson(project, solutions, { fileId, appName = 'ECHO', thumbnailName = null } = {}) {
+  /* Escapp validates these three against fixed lists (isIn in models/escapeRoom.js),
+     so an empty string is rejected outright — the import fails with
+     "Validation isIn on license failed" and the room never arrives. They come
+     from the deployment settings, with valid defaults behind them. */
+  const esc = project.config?.escapp ?? {};
+  // Fixed for the project's rooms — not a teacher's choice, so it is not read
+  // from the deployment settings at all.
+  const license = fixedLicense();
+  const level = esc.level || 'secondary';
+  const field = esc.field || '06';
   const lang = project.manifest.defaultLanguage ?? 'en';
   const title = localised(project.manifest.title, lang) || 'ECHO';
-  const description = localised(project.manifest.description, lang)
-    || 'An ECHO social-media escape room about disinformation and AI.';
+  const raw = localised(project.manifest.description, lang)
+    || 'An educational escape room about artificial intelligence in social media.';
+  // Escapp renders the description as HTML.
+  const description = /^\s*</.test(raw) ? raw : `<p>${escapeHtml(raw)}</p>`;
   const durationMinutes = Math.max(1, Math.round((project.manifest.timer?.durationMs ?? 1200000) / 60000));
   const now = new Date().toISOString();
 
   const appUrl = `/assets/${WEBAPP_ASSET_ID}/index.html`;
 
-  const puzzles = solutions.map((s, i) => {
-    const group = HINT_GROUP_FOR_PUZZLE[s.id];
-    const hints = group ? (project.content.hints?.[group] ?? []) : [];
-    return {
-      id: s.id,
-      title: s.title,
-      // An uncomputable solution is left blank on purpose: better an obviously
-      // empty field in Escapp's editor than a wrong answer that fails silently.
-      sol: s.value ?? '',
-      validator: 'exact',
-      order: i,
-      correct: '',
-      fail: '',
-      expectedDuration: '',
-      automatic: true,
-      score: 0,
-      createdAt: now,
-      updatedAt: now,
-      escapeRoomId: ER_ID,
-      sceneId: null,
-      hints: hints.map((h, n) => ({
-        id: s.id * 100 + n,
-        content: localised(h.clue, lang),
-        order: n,
-        category: localised(h.context, lang).slice(0, 255) || 'General',
-        createdAt: now,
-        updatedAt: now,
-        puzzleId: s.id,
-      })),
-    };
-  });
+  const puzzles = solutions.map((s, i) => ({
+    id: s.id,
+    title: s.title,
+    // An uncomputable solution is left blank on purpose: better an obviously
+    // empty field in Escapp's editor than a wrong answer that fails silently.
+    sol: s.value ?? '',
+    // Per puzzle: the pre-test is a permissive regex so it never blocks the
+    // room, the rest are exact.
+    validator: s.validator ?? 'exact',
+    order: i,
+    correct: '',
+    fail: '',
+    expectedDuration: '',
+    automatic: true,
+    score: s.score ?? 0,
+    createdAt: now,
+    updatedAt: now,
+    escapeRoomId: ER_ID,
+    sceneId: null,
+    /* No hints here on purpose. The app carries its own Hints panel, so
+       Escapp-side hints would duplicate it — which is why a working ECHO room
+       on Escapp has none. */
+    hints: [],
+  }));
 
   return {
     id: ER_ID,
     title,
     duration: durationMinutes,
     description,
-    hintInterval: 2,
-    teamSize: 5,
+    hintInterval: null,
+    teamSize: 1,
     minTeamSize: 1,
-    scope: 'private',
+    scope: 'public',
     invitation: null,
-    teamAppearance: 'solar',
+    teamAppearance: 'pulse',
     classAppearance: 'litera',
     survey: null,
     pretest: null,
@@ -97,24 +102,23 @@ export function escapeRoomJson(project, solutions, { fileId, appName = 'ECHO', t
     forbiddenLateSubmissions: false,
     classInstructions: textBlocks(''),
     // The app is embedded directly in the team interface, not behind a scene.
-    teamInstructions: teamInterface(appUrl, puzzles.length),
-    indicationsInstructions: textBlocks(
-      `<p>${escapeHtml(description)}</p>`
-    ),
+    teamInstructions: teamInterface(appUrl, puzzles.length, esc.locale),
+    // Already HTML — escaping it put literal <p> on the page.
+    indicationsInstructions: textBlocks(description),
     afterInstructions: textBlocks(''),
     supportLink: '',
-    scoreParticipation: 100,
+    scoreParticipation: 50,
     automaticAttendance: 'participant',
-    hintLimit: null,
-    hintSuccess: 0,
-    hintFailed: 0,
+    hintLimit: 0,
+    hintSuccess: null,
+    hintFailed: null,
     automatedHints: 'NO_AUTOMATED_HINTS',
     forceLang: null,
     lang,
     status: 'draft',
-    license: '',
-    field: '',
-    level: '',
+    license,
+    field,
+    level,
     format: 'online',
     publishedOnce: false,
     allowGuests: true,
@@ -146,7 +150,8 @@ export function escapeRoomJson(project, solutions, { fileId, appName = 'ECHO', t
         escapeRoomId: ER_ID,
       }
       : null,
-    subjects: [],
+    subjects: (esc.subjects ?? 'artificial intelligence, social media, media literacy')
+      .split(',').map((x) => x.trim()).filter(Boolean).map((subject) => ({ subject })),
     hintApp: null,
     reusablePuzzleInstances: [],
 
@@ -182,22 +187,50 @@ export function escapeRoomJson(project, solutions, { fileId, appName = 'ECHO', t
  * editor.js), and `cloneER` runs remapAssetRefs over teamInstructions on
  * import, so an /assets/<id>/ reference survives the id being reassigned.
  */
-function teamInterface(appUrl, puzzleCount) {
+function teamInterface(appUrl, puzzleCount, locale) {
   // Visible in every puzzle state, plus "all" (after the last puzzle).
   const everywhere = [...Array(puzzleCount).keys()].map(String).concat('all');
+
+  /* The team view frames the app in a normal content column, which leaves a
+     full-screen game letterboxed in a strip. The working ECHO room fixes this
+     with a style block beside the embed; same idea here, allowing for Escapp's
+     own navbar. */
+  const fullBleed = {
+    type: 'text',
+    puzzles: everywhere,
+    payload: {
+      text: '<style type="text/css">\n'
+        + '.webappfull-block, .reusable-puzzle-block { width: 100% !important; height: auto !important; }\n'
+        + 'iframe {\n'
+        + '  width: 100vw !important;\n'
+        + '  max-width: 100vw !important;\n'
+        + '  position: fixed !important;\n'
+        + '  left: 0 !important;\n'
+        + '  right: 0 !important;\n'
+        + '  top: 76px !important;\n'
+        + '  bottom: 0 !important;\n'
+        + '  height: calc(100vh - 76px) !important;\n'
+        + '  aspect-ratio: auto !important;\n'
+        + '  border: 0 !important;\n'
+        + '}\n</style>\n',
+    },
+  };
 
   return JSON.stringify([
     {
       type: 'webapp',
       puzzles: everywhere,
       payload: {
-        url: appUrl,
+        // A pinned locale is passed to the app the same way the published
+        // ECHO room does it: on the query string of the embedded URL.
+        url: locale ? `${appUrl}?locale=${encodeURIComponent(locale)}` : appUrl,
         width: '100',
         heightIframe: '800',
         align: 'center',
         ratio: '16/9',
       },
     },
+    fullBleed,
     {
       type: 'countdown',
       puzzles: everywhere,
@@ -210,6 +243,9 @@ function teamInterface(appUrl, puzzleCount) {
 const textBlocks = (html) =>
   JSON.stringify(html ? [{ type: 'text', puzzles: ['all'], payload: { text: html } }] : []);
 
+const fixedLicense = () =>
+  schema?.deploymentConfig?.fixed?.['escapp.license'] ?? 'CC BY-NC-SA';
+
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export function importTxt(project, solutions, fileId) {
@@ -217,20 +253,29 @@ export function importTxt(project, solutions, fileId) {
   const rows = solutions.map((s) => `    ${s.id}. ${s.title.padEnd(38)} ${s.value || '(blank — read it off a playthrough)'}`);
   const blanks = solutions.filter((s) => !s.value);
 
-  return `${localised(project.manifest.title, lang) || 'ECHO'}
-A complete Escapp escape room, generated by the ECHO Escape Room Editor.
+  /* Written per room, not per app: Last Chance has no video URLs and loads its
+     media from elsewhere, ECHO does the opposite, and a README that describes
+     the other room's arrangement is worse than one that says nothing. */
+  const title = localised(project.manifest.title, lang) || 'the room';
+  const room = roomById(activeRoomId);
+  const mediaBase = project.manifest.media?.baseUrl ?? '';
+  const hasVideo = (schema.manifest?.fields ?? []).some((f) => f.name.startsWith('video.'));
+
+  return `${title}
+A complete Escapp escape room — IMPORT THIS FILE INTO ESCAPP.
+Not a website: it will not work if you unzip it onto a web server.
 
 HOW TO IMPORT
   In Escapp: Escape rooms -> Import, and choose this ZIP.
 
   The room arrives as a draft with its ${solutions.length} puzzles, their
-  solutions and their hints already configured, and the ECHO app attached
+  solutions and their hints already configured, and the app attached
   as a web app asset. No manual puzzle creation.
 
 WHAT IS INSIDE
   escape-room.json            the room, its puzzles, hints and assets
   assets/1/${fileId}/
-                              the ECHO app, index.html at its root
+                              the app, index.html at its root
 
 PUZZLE SOLUTIONS
 ${rows.join('\n')}
@@ -246,18 +291,24 @@ AFTER IMPORTING
 
 LEARNING ANALYTICS
   Escapp records progress server-side. There is no LRS and no xAPI here.
-
+${mediaBase ? `
+MEDIA
+  The pictures, sounds and clips are NOT in this ZIP — they are hundreds of
+  megabytes, so the room loads them from
+    ${mediaBase}
+  The room therefore needs internet access.
+` : ''}${hasVideo ? `
 VIDEO
   Referenced by URL, not bundled, so the room needs internet access.
   URLs are in content/room.json inside the app folder, under "video".
-
+` : ''}
 EDITING
   Re-open this ZIP in the ECHO Escape Room Editor to keep working on it.
 
 ABOUT
   Part of the ENDGAME project.
   Project:       https://endgameproject.github.io/
-  Original room: https://endgameproject.github.io/ECHO/
+  Original room: ${room?.escappPublished ?? room?.published ?? 'https://endgameproject.github.io/'}
   Co-funded by the European Union.
 `;
 }

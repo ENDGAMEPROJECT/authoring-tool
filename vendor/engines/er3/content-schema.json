@@ -1,10 +1,10 @@
 {
-  "schemaVersion": "0.2.0",
-  "_source": "DRAFT for Last Chance (ENDGAMEPROJECT/lastchance), derived from the repo: src/i18n/locales/*.js (the dictionary, generated from the translation Sheet), src/game/gameData.js (CODES), src/game/settings.js (timerMinutes) and src/game/testItems.js (which option is correct). Source of truth becomes that repo's content/schema.json once its Phase 0 lands.",
+  "schemaVersion": "1.0.0",
+  "_source": "The contract between this game and the content bundles it can load. Owned here: the game decides what a room is made of, and the authoring tool reads this to know what to offer. See src/content/external.js for the loader that consumes a bundle.",
   "_scope": "Last Chance keeps every display string in one dictionary per language — node titles, item names, character names, hints, room copy and the test questions all live there. What is NOT in the dictionary and still matters to a teacher: the four puzzle codes, the countdown, and which test option is correct. Everything else in src/game (keypad layouts, character art boxes, the node graph, roulette geometry) is engine structure, not content.",
   "engine": {
     "repo": "ENDGAMEPROJECT/lastchance",
-    "minEngineVersion": "0.1.0"
+    "minEngineVersion": "1.0.0"
   },
   "media": {
     "images": {
@@ -28,11 +28,13 @@
           "maxEdge": 512,
           "quality": 0.9
         }
-      }
+      },
+      "_note": "Images a bundle carries are converted and written to content/media/. The room's own 180-odd backgrounds are NOT carried: see manifest media.baseUrl."
     },
     "video": {
       "bundle": false,
-      "mode": "url"
+      "mode": "url",
+      "_note": "The portal tunnel and the ending clips are served from the media base, like the images."
     }
   },
   "manifest": {
@@ -78,7 +80,7 @@
         "type": "duration",
         "required": true,
         "default": 2400000,
-        "help": "The offer countdown. settings.timerMinutes in the engine; the story text quotes it, so both move together."
+        "help": "The offer countdown. settings.timerMinutes in the engine; the story text quotes it through {minutes}, so both move together."
       },
       {
         "name": "branding.logo",
@@ -86,10 +88,17 @@
         "profile": "branding"
       },
       {
+        "name": "media.baseUrl",
+        "type": "url",
+        "default": "https://endgameproject.github.io/lastchance/",
+        "help": "Where the images, sounds and videos are served from. The room needs about 40 MB of them against a few hundred kilobytes of code, so an exported room does not carry a copy: it points at a site that already serves them. Clear it and drop the media next to index.html to run with no network at all."
+      },
+      {
         "name": "xapi.activityIdBase",
         "type": "url",
         "required": true,
-        "help": "Must be unique per room or statements from different rooms collide in the LRS."
+        "help": "The namespace every xAPI activity id in the room hangs off. Must be unique per room or statements from different rooms land on top of each other in the LRS. Not a page to visit — an identifier.",
+        "default": "https://endgameproject.github.io/xapi/escape-rooms/lastchance"
       }
     ],
     "rules": [
@@ -436,7 +445,7 @@
   ],
   "deploymentConfig": {
     "path": "config.json",
-    "_note": "NOT content. Written at deploy time, never shared with the room bundle, because it can hold secrets.",
+    "_note": "NOT content. Written at deploy time, never shared with the room bundle, because it can hold secrets. This game is one page with no routing, so there is no router setting: a bundle runs the same on a plain file server as on a host that rewrites paths.",
     "fields": [
       {
         "name": "platform",
@@ -450,17 +459,12 @@
         "help": "Standalone rooms are self-hosted. Escapp rooms are served and embedded by an Escapp instance."
       },
       {
-        "name": "router",
-        "type": "enum",
-        "options": [
-          "history",
-          "hash"
-        ],
-        "default": "history",
+        "name": "escapp.locale",
+        "type": "languageRef",
         "showIf": {
-          "platform": "standalone"
+          "platform": "escapp"
         },
-        "help": "Use 'hash' for Moodle, plain file servers or USB-stick delivery."
+        "help": "Pin the room to one language, passed to the app as ?locale=… Leave empty and the app follows the language Escapp reports for the participant."
       },
       {
         "name": "xapi.endpoint",
@@ -479,6 +483,69 @@
           "platform": "standalone"
         },
         "help": "Base64 key:secret. Visible to anyone who opens the deployed room — use a write-only LRS key."
+      },
+      {
+        "name": "escapp.level",
+        "type": "enum",
+        "options": [
+          "primary",
+          "secondary",
+          "vet",
+          "higher",
+          "adult",
+          "unspecified",
+          "general",
+          "other"
+        ],
+        "default": "secondary",
+        "showIf": {
+          "platform": "escapp"
+        },
+        "help": "Who the room is for. 'unspecified' is fine if it suits several."
+      },
+      {
+        "name": "escapp.field",
+        "type": "enum",
+        "options": [
+          "00",
+          "01",
+          "02",
+          "03",
+          "04",
+          "05",
+          "06",
+          "07",
+          "08",
+          "09",
+          "10"
+        ],
+        "optionLabels": {
+          "00": "00 · Generic programmes",
+          "01": "01 · Education",
+          "02": "02 · Arts and humanities",
+          "03": "03 · Social sciences, journalism and information",
+          "04": "04 · Business, administration and law",
+          "05": "05 · Natural sciences and mathematics",
+          "06": "06 · Information and communication technologies",
+          "07": "07 · Engineering and construction",
+          "08": "08 · Agriculture",
+          "09": "09 · Health and welfare",
+          "10": "10 · Services"
+        },
+        "default": "06",
+        "showIf": {
+          "platform": "escapp"
+        },
+        "help": "Subject area, by the ISCED broad-field code Escapp uses."
+      },
+      {
+        "name": "escapp.subjects",
+        "type": "text",
+        "showIf": {
+          "platform": "escapp"
+        },
+        "default": "online advertising, scams, media literacy",
+        "help": "Comma-separated topics, shown on the room's Escapp page."
       }
     ],
     "rules": [
@@ -493,6 +560,125 @@
       {
         "kind": "requiredIf",
         "message": "Required for the selected platform."
+      }
+    ],
+    "fixed": {
+      "escapp.license": "CC BY-NC-SA"
+    },
+    "_fixedNote": "Values the room always carries and a teacher does not choose. Written into the export and shown in the Escapp panel, not offered as a field."
+  },
+  "escappPuzzles": {
+    "_note": "Taken from the Escapp port (IGLUE-project, src/game/escapp.js), whose `npm run check:escapp` derives each of these from the game and the dictionaries and fails if they drift. Escapp identifies a puzzle by its POSITION — the client POSTs to /puzzles/<order>/… — so this order IS the configuration; inserting one renumbers the rest. Most districts own one puzzle; Influencer Avenue owns two, so a team that finishes the labels has something on the server to show for half the longest room.",
+    "linkedPuzzleIds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "puzzles": [
+      {
+        "id": 1,
+        "key": "pretest",
+        "node": null,
+        "title": "Pre-test",
+        "validator": "regex",
+        "derivedFrom": "testItems",
+        "derivation": "onePerItem",
+        "format": "One option letter per test item, ';'-joined, as a permissive regex: any complete set of answers counts as solved. The pre-test records what the player believed beforehand, so grading it would both spoil that measurement and — since Escapp can require earlier puzzles — let a test nobody is meant to pass block the room. The answer itself is still what the app submits, so it is on the record."
+      },
+      {
+        "id": 2,
+        "key": "link-district",
+        "node": "link-district",
+        "title": "Link District",
+        "validator": "caseinsensitive",
+        "fixed": "suffix;httpNoS;weirdTld;homoglyph;typo",
+        "format": "The red-flag ids of the fraudulent URL, canonically sorted so the order the player ticked them in cannot change the answer. Engine structure, not content: the flags are the same in every language and a bundle cannot change them."
+      },
+      {
+        "id": 3,
+        "key": "roulette-corridor",
+        "node": "roulette-corridor",
+        "title": "Roulette Corridor",
+        "validator": "regex",
+        "fixed": "^(?=.*w1:rigged)(?=.*w3:rigged).*$",
+        "format": "The whole trail of verdicts, wrong ones included (w1:fair;w1:rigged;w3:rigged). The corridor only opens once every wheel has been judged rigged, so the regex asserts what the room has already guaranteed and always passes: the grade is a formality and the answer is the data."
+      },
+      {
+        "id": 4,
+        "key": "influencer-labels",
+        "node": "influencer-avenue",
+        "title": "Influencer Avenue · labels",
+        "validator": "caseinsensitive",
+        "fixed": "paid;gifted;collab",
+        "format": "Where each decoded post-it ended up, in post-id order — not what it says. The decoded words are localised (PAID/PUBLI/MAKSETTU/PLAĆENO), and matching those would depend on how the server strips diacritics; the post ids are identical in every language."
+      },
+      {
+        "id": 5,
+        "key": "influencer-products",
+        "node": "influencer-avenue",
+        "title": "Influencer Avenue · products",
+        "validator": "caseinsensitive",
+        "fixed": "mass;ai;verified",
+        "format": "One verdict per product of the reverse-image search, in the room's product order. Solving this is what clears the district."
+      },
+      {
+        "id": 6,
+        "key": "algorithm-room",
+        "node": "algorithm-room",
+        "title": "Algorithm Control Room",
+        "validator": "exact",
+        "derivedFrom": "codes.algorithmRoom",
+        "format": "The door code read off the Data Report. The room's one language-independent secret, so it is the code exactly as entered in the editor."
+      },
+      {
+        "id": 7,
+        "key": "ads-corridor",
+        "node": "ads-corridor",
+        "title": "Ads Corridor",
+        "validator": "regex",
+        "derivedFrom": "locales:rooms.ads.posters.letter",
+        "derivation": "letterAlternation",
+        "letterOrder": [
+          1,
+          0,
+          3,
+          2
+        ],
+        "format": "A regex alternation of every language's word, because this code is the one thing genuinely DIFFERENT per language: each locale circles its own letters, so the wall spells SAVE in English, CEBO in Spanish, ANSA in Finnish, TRIK in Serbian. Escapp holds one solution per puzzle, so a single word would make the corridor unsolvable in three languages. letterOrder is the wall's display order, which is NOT the order the letters appear in the dictionary."
+      },
+      {
+        "id": 8,
+        "key": "persuasion-room",
+        "node": "persuasion-room",
+        "title": "Persuasion Lab",
+        "validator": "regex",
+        "derivedFrom": "locales:rooms.persuasion.posters.letter",
+        "derivation": "letterAlternation",
+        "letterOrder": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "format": "The terminal password formed from the revealed letters — localised exactly like the Ads Corridor code, here in dictionary order (poster N takes poster text N)."
+      },
+      {
+        "id": 9,
+        "key": "posttest",
+        "node": null,
+        "title": "Post-test",
+        "validator": "caseinsensitive",
+        "derivedFrom": "testItems",
+        "derivation": "correctLetters",
+        "format": "The correct option letters, ';'-joined. The post-test asks the SAME items as the pre-test, which is what makes the two comparable, and unlike the pre-test it IS graded: the game already retries wrong answers, so what is submitted is the correct set."
       }
     ]
   }

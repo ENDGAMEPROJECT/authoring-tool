@@ -6,5 +6,13 @@ dist/
 # `npm run build-template`. Generated, not authored here — a fresh clone
 # runs those two commands (both need network access).
 vendor/engines/*/engine*.zip
+# ...except the ones pinned on purpose — builds that can read a content
+# bundle, which no published build does yet. A pinned engine is NOT fetched by
+# sync-engine, so it has to be in the repo or a fresh clone would export a room
+# with no app in it. See enginePinned in the registry.
+!vendor/engines/er2/engine.zip
+!vendor/engines/er2/engine-escapp.zip
+!vendor/engines/er3/engine.zip
+!vendor/engines/er3/engine-escapp.zip
 vendor/engines/*/template/
 vendor/engines/*/engine-excluded-media.json

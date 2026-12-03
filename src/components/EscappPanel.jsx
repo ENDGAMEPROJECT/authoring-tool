@@ -28,6 +28,11 @@ export default function EscappPanel({ project }) {
         their solutions and their hints already set, and the app attached as a web app asset.
       </p>
       <p className="note">
+        Licence: <strong>{schema.deploymentConfig?.fixed?.['escapp.license'] ?? 'CC BY-NC-SA'}</strong>{' '}
+        — fixed for the project's rooms, written into the export. Subject area, level and topics
+        are prefilled below and yours to change.
+      </p>
+      <p className="note">
         These solutions are written into the import file, so there is nothing to copy by hand.
         They come from your content, so they change when you edit it — re-export after editing.
       </p>

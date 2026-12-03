@@ -19,7 +19,13 @@
       "timerMinutes": 20,
       "accent": "#0affde",
       "thumbnail": "rooms/er2.jpg",
-      "thumbnailAlt": "The ECHO desktop, from endgameproject.github.io"
+      "thumbnailAlt": "The ECHO desktop, from endgameproject.github.io",
+      "escappThumbnail": "rooms/er2-escapp-thumbnail.png",
+      "escappThumbnailSource": "https://escapp.fi/escapeRooms/1/thumbnail",
+      "escappPublished": "https://iglue-project.github.io/ECHO/",
+      "enginePinned": true,
+      "enginePinnedNote": "Both engines are built from the content-loader branches and committed here, because no published build can read a content bundle yet: ENDGAMEPROJECT/ECHO feature/external-content for the self-hosted one, IGLUE-project/ECHO feature/external-content for the Escapp one. sync-engine leaves them alone. Rebuild and re-commit when either app changes, or drop these flags once builds with the loader are published.",
+      "escappEnginePinned": true
     },
     {
       "id": "er3",
@@ -27,7 +33,7 @@
       "subtitle": "Escape Room 3 · The Physical Internet",
       "description": "A cyberpunk city of ads, scams and fraudulent websites. The player gathers evidence across four districts and talks a friend out of a too-good-to-be-true deal.",
       "repo": "ENDGAMEPROJECT/lastchance",
-      "escappRepo": null,
+      "escappRepo": "ENDGAMEPROJECT/lastchance-escapp",
       "engineRef": "gh-pages",
       "published": "https://endgameproject.github.io/lastchance/",
       "languages": [
@@ -39,7 +45,10 @@
       "timerMinutes": 40,
       "accent": "#ff5500",
       "thumbnail": "rooms/er3.jpg",
-      "thumbnailAlt": "The district map, from endgameproject.github.io"
+      "thumbnailAlt": "The district map, from endgameproject.github.io",
+      "enginePinned": true,
+      "enginePinnedNote": "Both engines are built from the content-loader branches and committed here, because no published build can read a content bundle yet: ENDGAMEPROJECT/lastchance feature/external-content for the self-hosted one, ENDGAMEPROJECT/lastchance-escapp feature/external-content for the other. They carry no media — the room needs about 40 MB of it — so an exported room loads its images from media.baseUrl, the site that already serves them. sync-engine leaves both zips alone. Rebuild and re-commit when either app changes, or drop these flags once builds with the loader are published.",
+      "escappEnginePinned": true
     }
   ]
 }

@@ -30,7 +30,16 @@ export function emptyProject(languages = ['en']) {
     else content[file.id] = Object.fromEntries(languages.map((l) => [l, []]));
   }
 
-  return { roomType: activeRoomId, manifest, content, media: {}, config: { platform: 'standalone', router: 'history' } };
+  return { roomType: activeRoomId, manifest, content, media: {}, config: defaultConfig() };
+}
+
+/** Deployment settings seeded from the schema, so nothing starts empty. */
+export function defaultConfig() {
+  const config = {};
+  for (const f of schema.deploymentConfig?.fields ?? []) {
+    if (f.default !== undefined) set(config, f.name, structuredClone(f.default));
+  }
+  return config;
 }
 
 function set(obj, dotted, value) {
