@@ -371,7 +371,10 @@ console.log(`  challenge3     ${LANGS.map((l) => `${l}:${bundle.content.challeng
 // --- final statements (parallel, keyed by id) -------------------------------
 const stmts = await readJson('src/pages/CommunityNote/CommunityNoteStatements.json');
 bundle.content.final = (stmts[DEFAULT_LANG] ?? []).map((s) => ({
-  id: `statement-${s.id}`,
+  /* The engine's own id, not a slug of it. These ids ARE the answer the room
+     submits to Escapp — renaming them here is how a default export came to
+     send "statement-1;statement-3;…" against a solution of "1;3;6;8;9". */
+  id: s.id,
   text: Object.fromEntries(LANGS
     .map((l) => [l, (stmts[l] ?? []).find((x) => x.id === s.id)?.text])
     .filter(([, v]) => v)),

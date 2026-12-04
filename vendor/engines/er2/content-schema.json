@@ -1,9 +1,9 @@
 {
-  "schemaVersion": "0.1.0",
-  "_source": "DRAFT. Source of truth is SocialMediaER2:content/schema.json once Phase 0 lands. Re-sync with `npm run sync-engine`; never hand-edit after that.",
+  "schemaVersion": "1.0.0",
+  "_source": "The contract between this app and the content bundles it can load. Owned here: the app decides what a room is made of, and the authoring tool reads this to know what to offer. See src/content/external.js for the loader that consumes a bundle.",
   "engine": {
-    "repo": "SocialMediaER2",
-    "minEngineVersion": "0.1.0"
+    "repo": "ENDGAMEPROJECT/ECHO",
+    "minEngineVersion": "1.0.0"
   },
   "media": {
     "images": {
@@ -1060,8 +1060,9 @@
         "id": 1,
         "title": "Pre-test",
         "validator": "regex",
-        "fixed": ".;.;.;.;.",
-        "format": "Any five answers count. The pre-test records what the player believed beforehand, so grading it would both spoil that measurement and let a test nobody is meant to pass block the room."
+        "format": "One id per statement the player ticks, ascending, ';'-joined — as many as the room has correct statements, since that is how many the pre-test asks for. Matched by a permissive regex: any complete set counts. The pre-test records what the player believed beforehand, so grading it would both spoil that measurement and let a test nobody is meant to pass block the room. Derived rather than fixed because a room can have a different number of statements, and because ids are not always single characters.",
+        "derivedFrom": "final",
+        "derivation": "anyOfCount"
       },
       {
         "id": 2,
@@ -1090,7 +1091,8 @@
         "validator": "exact",
         "derivedFrom": "final",
         "score": 50,
-        "format": "Correct statement ids, ascending, ';'-joined."
+        "format": "The ids of the correct statements, ascending, ';'-joined. The number in an id is what is compared (\"statement-3\" and 3 both submit as 3), so the order the player ticked them in cannot change the answer.",
+        "derivation": "statementIds"
       }
     ]
   }

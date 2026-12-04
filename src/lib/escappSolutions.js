@@ -9,6 +9,7 @@
  * derives the same values from the game and fails if they drift.
  */
 import { schema } from './schema.js';
+import { statementAnswer } from './statementAnswer.js';
 
 export function escappSolutions(project) {
   const spec = schema.escappPuzzles;
@@ -81,15 +82,23 @@ function solutionFor(puzzle, project) {
 
   /* ---- ECHO ---- */
 
+  /* The two statement puzzles. Both send the ids the player ticked, so the
+     same set must always produce the same string however the player got there
+     — see the engine's utils/statementAnswer.js, which applies this exact rule
+     so the two cannot drift. The number in an id is what counts, because the
+     app numbers its statements 1, 2, 3… while a bundle writes "statement-1". */
   if (puzzle.derivedFrom === 'final') {
-    const ids = (project.content.final ?? [])
-      .filter((s) => s.correct)
-      .map((s) => Number(String(s.id).match(/(\d+)$/)?.[1]))
-      .filter((n) => Number.isFinite(n))
-      .sort((a, b) => a - b);
-    return ids.length
-      ? { value: ids.join(';') }
-      : { value: null, warning: 'No statements marked correct yet.' };
+    const correct = (project.content.final ?? []).filter((s) => s.correct);
+    if (!correct.length) return { value: null, warning: 'No statements marked correct yet.' };
+
+    if (puzzle.derivation === 'anyOfCount') {
+      /* The pre-test asks for as many statements as the room has correct ones,
+         and accepts any of them: one group per selection, nothing assumed
+         about how long an id is. */
+      const n = correct.length;
+      return { value: `^[^;]+${';[^;]+'.repeat(n - 1)}$` };
+    }
+    return { value: statementAnswer(correct.map((s) => s.id)) };
   }
 
   if (puzzle.derivedFrom === 'sampling') {
