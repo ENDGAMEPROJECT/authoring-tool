@@ -9,6 +9,7 @@ import { exportRoom } from './lib/exportRoom.js';
 import { validate } from './lib/validate.js';
 import Field from './components/Field.jsx';
 import ValidationPanel from './components/ValidationPanel.jsx';
+import BusyOverlay from './components/BusyOverlay.jsx';
 import { EndgameLogo, EuCofunded, LiveRoomLink } from './components/Brand.jsx';
 import EscappPanel from './components/EscappPanel.jsx';
 import PlatformGuide from './components/PlatformGuide.jsx';
@@ -49,6 +50,8 @@ export default function App() {
   const [lang, setLang] = useState('en');
   const [issues, setIssues] = useState(null);
   const [busy, setBusy] = useState(null);
+  /* 0–100 while the zip is being compressed; null when there is nothing to show. */
+  const [progress, setProgress] = useState(null);
   const [seeded, setSeeded] = useState(null);
   const [blockedExport, setBlockedExport] = useState(false);
 
@@ -64,11 +67,14 @@ export default function App() {
   const doExport = async () => {
     setIssues(null);
     setBlockedExport(false);
-    setBusy('Building…');
+    setBusy('Building the room…');
+    setProgress(null);
     try {
-      download(await exportRoom(project, { target: project.config.platform }),
-        exportFilename(project));
-    } catch (e) { alert(e.message); } finally { setBusy(null); }
+      download(await exportRoom(project, {
+        target: project.config.platform,
+        onProgress: ({ stage, percent }) => { setBusy(stage); setProgress(percent ?? null); },
+      }), exportFilename(project));
+    } catch (e) { alert(e.message); } finally { setBusy(null); setProgress(null); }
   };
 
   /** Back to the room picker. The project is only in memory, so confirm first. */
@@ -83,6 +89,8 @@ export default function App() {
 
   if (!room) {
     return (
+      <>
+      <BusyOverlay label={busy} percent={progress} />
       <RoomPicker
         theme={theme}
         onToggleTheme={toggleTheme}
@@ -97,6 +105,7 @@ export default function App() {
           } finally { setBusy(null); }
         }}
       />
+      </>
     );
   }
 
@@ -104,6 +113,8 @@ export default function App() {
 
   if (!project) {
     return (
+      <>
+      <BusyOverlay label={busy} percent={progress} />
       <Start
         theme={theme}
         onToggleTheme={toggleTheme}
@@ -133,6 +144,7 @@ export default function App() {
           finally { setBusy(null); }
         }}
       />
+      </>
     );
   }
 
@@ -141,6 +153,8 @@ export default function App() {
   const showLangPicker = file && !isParallel(file) && file.shape !== 'tree';
 
   return (
+    <>
+    <BusyOverlay label={busy} percent={progress} />
     <div className="app">
       <nav className="sidebar">
         <EndgameLogo theme={theme} />
@@ -191,24 +205,27 @@ export default function App() {
             {theme === 'dark' ? '◑' : '◐'}
           </button>
           <button onClick={() => setIssues(validate(project))}>Validate</button>
-          <button onClick={async () => {
-            setBusy('Saving…');
+          <button disabled={!!busy} onClick={async () => {
+            setBusy('Saving the project…');
             download(await saveProject(project), `${project.manifest.id || 'room'}.room.zip`);
             setBusy(null);
           }}>Save project</button>
-          <button className="primary" onClick={async () => {
+          <button className="primary" disabled={!!busy} onClick={async () => {
             const found = validate(project);
             if (found.some((i) => i.severity === 'error')) { setIssues(found); setBlockedExport(true); return; }
-            setBusy('Building…');
+            setBusy('Building the room…');
+            setProgress(null);
             try {
-              download(await exportRoom(project, { target: project.config.platform }), exportFilename(project));
-            } catch (e) { alert(e.message); } finally { setBusy(null); }
+              download(await exportRoom(project, {
+                target: project.config.platform,
+                onProgress: ({ stage, percent }) => { setBusy(stage); setProgress(percent ?? null); },
+              }), exportFilename(project));
+            } catch (e) { alert(e.message); } finally { setBusy(null); setProgress(null); }
           }}>
             {project.config.platform === 'escapp' ? 'Export for Escapp' : 'Export to self-host'}
           </button>
         </header>
 
-        {busy && <p className="busy">{busy}</p>}
         {seeded && (
           <p className="seeded-note">
             Copied the <strong>{seeded.from}</strong> content into{' '}
@@ -279,6 +296,7 @@ export default function App() {
         onExportAnyway={blockedExport ? doExport : null}
       />}
     </div>
+    </>
   );
 }
 

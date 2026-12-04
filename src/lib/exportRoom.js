@@ -36,7 +36,7 @@ async function loadEngineZip(target) {
   return JSZip.loadAsync(await res.arrayBuffer());
 }
 
-export async function exportRoom(project, { target = 'standalone' } = {}) {
+export async function exportRoom(project, { target = 'standalone', onProgress = () => {} } = {}) {
   const zip = new JSZip();
   const langs = project.manifest.languages ?? ['en'];
 
@@ -48,12 +48,18 @@ export async function exportRoom(project, { target = 'standalone' } = {}) {
   const appFileId = escapp ? makeFileId() : null;
   const appRoot = escapp ? zip.folder(webappZipPrefix(appFileId)) : zip;
 
+  /* Exporting takes a few seconds — several megabytes of app to read, unpack
+     and compress again — so it says where it has got to rather than leaving
+     the page looking stuck. */
+  onProgress({ stage: 'Reading the app…' });
   const engine = await loadEngineZip(target);
   await Promise.all(
     Object.values(engine.files)
       .filter((e) => !e.dir)
       .map(async (e) => appRoot.file(e.name, await e.async('uint8array')))
   );
+
+  onProgress({ stage: 'Adding your content…' });
 
   // 1. Content bundle, under content/ so the engine can fetch it at runtime.
   const content = appRoot.folder('content');
@@ -113,7 +119,12 @@ export async function exportRoom(project, { target = 'standalone' } = {}) {
   // 4. Credits page from the provenance recorded per asset.
   appRoot.file('credits.html', creditsHtml(project));
 
-  return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+  onProgress({ stage: 'Compressing…', percent: 0 });
+  return zip.generateAsync(
+    { type: 'blob', compression: 'DEFLATE' },
+    /* JSZip reports as it goes, which is most of the wait. */
+    (meta) => onProgress({ stage: 'Compressing…', percent: meta.percent }),
+  );
 }
 
 /**
