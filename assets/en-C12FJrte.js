@@ -2,7 +2,7 @@ const R="en",e={timeLeft:"Time left"},t={home:"Home",explore:"Explore",profile:"
 
 The ECHO network has detected several suspicious users who may be bots and other accounts spreading misinformation.
 
- Use the credentials: Username: echo. Password: MintAI_mod`},challenge1:{subject:"👥 Suspicious accounts identified",content:`📌 Explore the social network’s menu and click on "Suspicious Accounts" to begin the analysis. For each account you review, you must:
+ Use the credentials: Username: echo. Password: {{credentials.password}}`},challenge1:{subject:"👥 Suspicious accounts identified",content:`📌 Explore the social network’s menu and click on "Suspicious Accounts" to begin the analysis. For each account you review, you must:
 
 1. Examine the profile
 2. Decide: Is this a bot account?

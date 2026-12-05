@@ -2,7 +2,7 @@ const V="fi",t={timeLeft:"Aikaa jäljellä"},i={home:"Koti",explore:"Tutki",prof
 
 ECHO-verkko on havainnut useita epäilyttäviä käyttäjiä, jotka voivat olla disinformaatiota levittäviä botteja.
 
- Käytä tunnuksia: Käyttäjänimi: echo. Salasana: MintAI_mod`},challenge1:{subject:"👥 Epäilyttävät tilit tunnistettu",content:`📌 Avaa sosiaalisen verkoston vasen sivupalkki ja klikkaa "Epäilyttävät tilit" aloittaaksesi analyysin. Jokaisen tarkastelemasi tilin kohdalla sinun tulee:
+ Käytä tunnuksia: Käyttäjänimi: echo. Salasana: {{credentials.password}}`},challenge1:{subject:"👥 Epäilyttävät tilit tunnistettu",content:`📌 Avaa sosiaalisen verkoston vasen sivupalkki ja klikkaa "Epäilyttävät tilit" aloittaaksesi analyysin. Jokaisen tarkastelemasi tilin kohdalla sinun tulee:
 
 1. Tutkia profiili
 2. Päättää: Vaikuttaako tämä tili botilta?

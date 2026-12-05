@@ -2,7 +2,7 @@ const T="sr",e={timeLeft:"Preostalo vreme"},a={home:"Početna",explore:"Istraži
 
 Mreža ECHO je otkrila više sumnjivih korisnika koji bi mogli biti botovi koji šire dezinformacije.
 
-Koristi sledeće podatke: Korisničko ime: echo. Lozinka: MintAI_mod
+Koristi sledeće podatke: Korisničko ime: echo. Lozinka: {{credentials.password}}
 `},challenge1:{subject:"👥 Sumnjivi nalozi identifikovani",content:`📌 Istraži levu bočnu traku društvene mreže i klikni na „Sumnjivi nalozi“ da započneš analizu. Za svaki nalog koji pregledaš, potrebno je da:
 
 1. Pregledaš profil

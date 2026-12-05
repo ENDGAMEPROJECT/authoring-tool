@@ -2,7 +2,7 @@ const N="es",e={timeLeft:"Tiempo restante"},a={home:"Inicio",explore:"Explorar",
 
 La red ECHO ha detectado varios usuarios sospechosos que podrían ser bots u otras cuentas generando desinformación.
 
- Usa las credenciales: Usuario: echo. Contraseña: MintAI_mod`},challenge1:{subject:"👥 Cuentas sospechosas identificadas",content:`📌 Explora el menú de la red social y haz clic en "Cuentas Sospechosas" para comenzar el análisis. Para cada cuenta que visualices, deberás:
+ Usa las credenciales: Usuario: echo. Contraseña: {{credentials.password}}`},challenge1:{subject:"👥 Cuentas sospechosas identificadas",content:`📌 Explora el menú de la red social y haz clic en "Cuentas Sospechosas" para comenzar el análisis. Para cada cuenta que visualices, deberás:
 
 1. Examinar el perfil
 2. Decidir: ¿Esta cuenta podría ser un bot?
