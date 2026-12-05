@@ -448,16 +448,37 @@ const write = (rel, data) => {
 };
 
 write('room.json', bundle.manifest);
-for (const lang of LANGS) write(`locales/${lang}.json`, locales[lang]);
+for (const lang of LANGS) write(`locales/${lang}.json`, followCredentials(locales[lang], bundle.manifest.credentials));
 for (const lang of LANGS) write(`accounts/${lang}.json`, accounts[lang]);
 for (const lang of LANGS) write(`posts/${lang}.json`, posts[lang]);
 for (const lang of LANGS) write(`challenge2/${lang}.json`, bundle.content.challenge2[lang]);
 for (const lang of LANGS) write(`challenge3/${lang}.json`, bundle.content.challenge3[lang]);
 write('posts-echo.json', bundle.content.postsEcho);
 write('feed.json', bundle.content.feed);
-write('hints.json', bundle.content.hints);
+write('hints.json', followCredentials(bundle.content.hints, bundle.manifest.credentials));
 write('final.json', bundle.content.final);
 write('credits.json', bundle.content.credits);
+
+/* A hint that spells the password out goes stale the moment a teacher changes
+   it — and the room then tells players a login that no longer works. The
+   engine interpolates {{credentials.*}} in any room text for exactly this
+   reason, so the extracted template refers to the settings rather than
+   repeating their values.
+
+   Only the password is substituted automatically: it is a distinctive string,
+   whereas the username ("echo") is also the network's name and appears all
+   over the copy. The editor flags a literal username instead. */
+function followCredentials(value, creds) {
+  if (typeof value === 'string') {
+    return creds.password ? value.split(creds.password).join('{{credentials.password}}') : value;
+  }
+  if (Array.isArray(value)) return value.map((v) => followCredentials(v, creds));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, followCredentials(v, creds)]));
+  }
+  return value;
+}
+
 
 const bytes = fs.readdirSync(OUT, { recursive: true })
   .map((f) => path.join(OUT, f))

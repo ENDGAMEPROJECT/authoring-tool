@@ -65,7 +65,7 @@ export async function exportRoom(project, { target = 'standalone', onProgress = 
   const content = appRoot.folder('content');
   content.file('room.json', JSON.stringify(project.manifest, null, 2));
   for (const file of files) {
-    const data = project.content[file.id];
+    const data = correctFirst(file, project.content[file.id]);
     if (data == null) continue;
     if (file.path.includes('{lang}')) {
       for (const lang of langs) {
@@ -267,6 +267,38 @@ EDITING
 ${about}
 TARGET: ${target}
 `;
+}
+
+/**
+ * Put each item's correct option first.
+ *
+ * The room shows a random sample of these cases, and Escapp holds ONE solution
+ * for the puzzle — so the answer can only be constant if the correct option is
+ * at the same index in every case. The app shuffles the options on screen and
+ * reports the index they have in the content, so reordering here is invisible
+ * to players and is what makes "0;0;0" true rather than merely assumed.
+ *
+ * Without it, marking a different option correct in the editor produced a room
+ * that submitted "2;0;0" against a solution of "0;0;0" and could not be
+ * finished. Only applied to the file a puzzle declares it derives this way.
+ */
+function correctFirst(file, data) {
+  if (data == null) return data;
+  const wants = (schema.escappPuzzles?.puzzles ?? []).some(
+    (p) => p.derivedFrom === file.id && p.derivation === 'correctFirst');
+  if (!wants) return data;
+
+  const reorder = (rows) => (Array.isArray(rows) ? rows.map((row) => {
+    const options = row?.options;
+    if (!Array.isArray(options) || options.length < 2) return row;
+    const at = options.findIndex((o) => o?.isCorrect);
+    if (at <= 0) return row;
+    const moved = [options[at], ...options.filter((_, i) => i !== at)];
+    return { ...row, options: moved };
+  }) : rows);
+
+  if (Array.isArray(data)) return reorder(data);
+  return Object.fromEntries(Object.entries(data).map(([lang, rows]) => [lang, reorder(rows)]));
 }
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

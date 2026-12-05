@@ -1083,7 +1083,8 @@
         "title": "Uses of AI",
         "validator": "exact",
         "derivedFrom": "challenge3",
-        "format": "Chosen option index per case, ';'-joined. The correct option is always index 0."
+        "format": "Chosen option index per case, ';'-joined. The room shows a random sample of the cases and Escapp holds one solution, so the correct option has to sit at the same index in every case: the export moves it to the first, which the app's own shuffling makes invisible to players. The answer is therefore as many zeroes as cases shown.",
+        "derivation": "correctFirst"
       },
       {
         "id": 5,

@@ -9,6 +9,7 @@
 import { schema, files, fileById, get, isParallel, visibleFields, isRequired } from './schema.js';
 
 const err = (where, message, severity = 'error') => ({ where, message, severity });
+const warn = (where, message) => err(where, message, 'warning');
 
 const resolveMin = (min, manifest) =>
   typeof min === 'string' && min.startsWith('manifest:')
@@ -272,6 +273,25 @@ export function validate(project) {
   const out = [];
   const manifest = project.manifest ?? {};
   const langs = manifest.languages ?? [];
+
+  /* Text that repeats a setting's value instead of referring to it goes stale
+     the moment the setting changes — and a hint that gives the old password
+     locks players out of the room it is meant to help them into. */
+  for (const field of ['credentials.username', 'credentials.password']) {
+    const value = get(manifest, field);
+    if (!value || String(value).length < 4) continue;
+    const token = `{{${field}}}`;
+    for (const file of files) {
+      const data = project.content[file.id];
+      if (data == null) continue;
+      const text = JSON.stringify(data);
+      if (!text.includes(JSON.stringify(String(value)).slice(1, -1))) continue;
+      out.push(warn(file.title ?? file.id,
+        `Some text spells out "${value}" instead of saying ${token}. `
+        + `Change the ${field.split('.').pop()} and that text will still show the old one. `
+        + `Write ${token} and it follows the setting.`));
+    }
+  }
 
   if (!langs.length) {
     out.push(err('Room settings', 'No languages configured.'));
