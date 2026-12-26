@@ -685,3 +685,15 @@ details.advanced[open] > summary { margin-bottom: .6rem; }
 .language-add { display: flex; gap: .5rem; margin-top: .5rem; }
 .language-add input { flex: 1; min-width: 0; }
 .field-name { margin: 0 0 .35rem; font-size: .9rem; font-weight: 600; color: var(--ink); }
+/* A labelled set of checkboxes (Field.jsx 'checkboxes'): one row per option,
+   each with its own note, for a field that is a subset of a fixed list.
+   Stacked rather than inline like .language-picker, because every option here
+   carries a sentence about what leaving it out would cost. */
+.checkboxes { display: flex; flex-direction: column; gap: .35rem; }
+.checkbox-row {
+  display: grid; grid-template-columns: auto 1fr; gap: .5rem; align-items: start;
+  cursor: pointer; padding: .3rem 0; font-size: .95rem; font-weight: 400; color: var(--ink);
+}
+.checkbox-row input { width: auto; margin: .25rem 0 0; }
+.checkbox-label { display: flex; flex-direction: column; gap: .15rem; }
+.checkbox-note { font-size: .85rem; color: var(--muted); font-style: normal; }

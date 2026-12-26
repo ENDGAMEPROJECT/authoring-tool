@@ -126,12 +126,43 @@ function Control({ field, value, media, onChange, ctx, row }) {
     case 'enum':
       return (
         <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
-          <option value="">—</option>
+          {/* Blank is a real choice for most of these: the export writes a
+              setting only when it has a value, so clearing one leaves it out.
+              A field says `noEmpty` when that is not true of it. */}
+          {!field.noEmpty && <option value="">—</option>}
           {field.options.map((o) => (
             <option key={o} value={o}>{field.optionLabels?.[o] ?? o}</option>
           ))}
         </select>
       );
+
+    /* A labelled set of checkboxes: for a field that is a subset of a fixed
+       list, where each option needs a word of explanation (which districts a
+       room keeps, and what each one hands over). */
+    case 'checkboxes': {
+      const chosen = Array.isArray(value) ? value : [];
+      return (
+        <div className="checkboxes">
+          {field.options.map((option) => (
+            <label key={option} className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={chosen.includes(option)}
+                onChange={(e) => onChange(e.target.checked
+                  /* Keep the schema's order, not the clicking order: it is the
+                     order the room is played in. */
+                  ? field.options.filter((o) => o === option || chosen.includes(o))
+                  : chosen.filter((o) => o !== option))}
+              />
+              <span className="checkbox-label">
+                {field.optionLabels?.[option] ?? option}
+                {field.optionNotes?.[option] && <em className="checkbox-note">{field.optionNotes[option]}</em>}
+              </span>
+            </label>
+          ))}
+        </div>
+      );
+    }
 
     case 'indicator':
       return <Indicator value={value} onChange={onChange} />;

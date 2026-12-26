@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { schema, files, fileById, isParallel, get, set, visibleFields, setActiveSchema, activeRoomId } from './lib/schema.js';
-import { emptyProject, saveProject, loadProject, download } from './lib/project.js';
+import { emptyProject, saveProject, loadProject, download, withManifestDefaults } from './lib/project.js';
 import { loadTemplate, loadLocaleScaffold, hasTemplate } from './lib/template.js';
 import { loadSchema, roomById } from './lib/rooms.js';
 import { seedLanguages, languagesNeedingSeed, languageName } from './lib/languages.js';
@@ -207,7 +207,13 @@ export default function App() {
     );
   }
 
-  const NAV = schema.navigation ?? [];
+  /* A room may keep only some districts (manifest `puzzles`), and the text of
+     one it left out is not worth editing — so those groups are hidden, by the
+     district each declares in the schema (`whenPuzzle`). Nothing is deleted:
+     tick the district again and its text is where it was. */
+  const keptPuzzles = project?.manifest?.puzzles;
+  const NAV = (schema.navigation ?? []).filter((group) => !group.whenPuzzle
+    || !Array.isArray(keptPuzzles) || keptPuzzles.includes(group.whenPuzzle));
 
   if (!project) {
     return (
@@ -239,8 +245,13 @@ export default function App() {
         }}
         onTemplate={async () => {
           setBusy(`Loading ${room.name}…`);
+          /* A template may predate a setting (the districts a room keeps, the
+             reading waits): fill those in from the schema so it opens with the
+             room it describes, not with a blank field. Defaulted BEFORE the
+             original is taken, so the two match and a freshly opened room shows
+             no "changed" dots for settings the teacher never touched. */
           try {
-            const t = await loadTemplate();
+            const t = withManifestDefaults(await loadTemplate());
             open(t, structuredClone(t));
           }
           catch (e) { alert(e.message); }
@@ -249,7 +260,7 @@ export default function App() {
         onOpen={async (file) => {
           setBusy('Opening…');
           try {
-            const p = await loadProject(file);
+            const p = withManifestDefaults(await loadProject(file));
             open(p, p._meta?.from === 'template' && hasTemplate() ? await loadTemplate() : null);
           }
           catch (e) { alert(e.message); }

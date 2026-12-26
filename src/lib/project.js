@@ -10,9 +10,29 @@
  *   .editor/project.json                   editor-only metadata (schema version)
  */
 import JSZip from 'jszip';
-import { schema, files, isParallel, pathFor, activeRoomId } from './schema.js';
+import { schema, files, isParallel, pathFor, activeRoomId, get } from './schema.js';
 
 const EDITOR_META = '.editor/project.json';
+
+/**
+ * Fill in manifest settings the project does not mention, from the schema's
+ * defaults. A template was written before a setting existed, and a project
+ * saved by an older editor knows nothing about one added since — neither
+ * should open with "no districts" or a blank reading-waits choice just because
+ * their file predates the field.
+ *
+ * Only ever adds: a value a teacher has set, including one they deliberately
+ * emptied, is left exactly as it is.
+ */
+export function withManifestDefaults(project) {
+  if (!project?.manifest) return project;
+  for (const f of schema.manifest.fields) {
+    if (f.default === undefined) continue;
+    if (get(project.manifest, f.name) !== undefined) continue;
+    set(project.manifest, f.name, structuredClone(f.default));
+  }
+  return project;
+}
 
 export function emptyProject(languages = ['en']) {
   const manifest = {};

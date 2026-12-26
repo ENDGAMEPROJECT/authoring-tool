@@ -201,7 +201,10 @@ table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ddd;pad
    ECHO has a router setting and video URLs, only Last Chance loads its media
    from somewhere else. */
 function roomFacts(project) {
-  const puzzles = schema.escappPuzzles?.puzzles?.length ?? 0;
+  /* What this room has, not what the whole route has: a room with three
+     districts arrives at Escapp with five puzzles, and the README it ships
+     should say five. */
+  const puzzles = escappSolutions(project).length;
   const hasRouter = (schema.deploymentConfig?.fields ?? []).some((f) => f.name === 'router');
   const hasVideo = (schema.manifest?.fields ?? []).some((f) => f.name.startsWith('video.'));
   const mediaBase = project.manifest.media?.baseUrl ?? '';

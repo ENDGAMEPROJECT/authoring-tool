@@ -232,6 +232,13 @@ function checkRule(rule, { project, file, lang, rows, manifest }, out) {
       }
       break;
     }
+    /* A manifest list that must not be empty — a room with no districts at all
+       would have nothing between its two tests. */
+    case 'minListLengthOn': {
+      const list = get(manifest, rule.field) ?? [];
+      if (list.length < (rule.min ?? 1)) out.push(err(where, `${msg} (have ${list.length}).`));
+      break;
+    }
     case 'sublistOf': {
       const v = get(manifest, rule.field);
       const of = get(manifest, rule.of) ?? [];

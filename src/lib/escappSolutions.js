@@ -14,7 +14,29 @@ import { statementAnswer } from './statementAnswer.js';
 export function escappSolutions(project) {
   const spec = schema.escappPuzzles;
   if (!spec) return [];
-  return spec.puzzles.map((p) => ({ ...p, ...solutionFor(p, project) }));
+  return selectedPuzzles(spec.puzzles, project).map((p) => ({ ...p, ...solutionFor(p, project) }));
+}
+
+/**
+ * Only the puzzles this room actually has, renumbered from 1.
+ *
+ * Escapp identifies a puzzle by its POSITION — the app POSTs to
+ * /puzzles/<order>/… — so a room that leaves a district out renumbers every
+ * puzzle after it. The app resolves the same list from the same setting (the
+ * Escapp port's escapp.js escappPuzzles), so the two agree by construction:
+ * puzzle 3 means the same thing to the room and to the server.
+ *
+ * A room whose manifest says nothing about districts keeps the list exactly as
+ * the schema declares it — ECHO has no such setting, and renumbering its
+ * puzzles here would move ids that are already right.
+ */
+function selectedPuzzles(puzzles, project) {
+  const chosen = project.manifest?.puzzles;
+  if (!Array.isArray(chosen) || !chosen.length) return puzzles;
+  const present = new Set(chosen);
+  return puzzles
+    .filter((p) => !p.node || present.has(p.node))
+    .map((p, index) => ({ ...p, id: index + 1, fullRouteId: p.id }));
 }
 
 function solutionFor(puzzle, project) {

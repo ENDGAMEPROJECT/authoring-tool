@@ -11,7 +11,7 @@ import er3 from '../copy/er3.js';
 
 const COPY = { er2, er3 };
 
-const PRESENTATION = ['title', 'label', 'help', 'optionLabels', 'addLabel', 'advanced', 'emptyLabel', 'techName'];
+const PRESENTATION = ['title', 'label', 'help', 'optionLabels', 'optionNotes', 'addLabel', 'advanced', 'emptyLabel', 'techName'];
 
 function overlay(target, over) {
   if (!over) return;

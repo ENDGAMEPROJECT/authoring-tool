@@ -120,6 +120,7 @@ export default {
   manifest: {
     ruleMessages: {
       'Default language must be one of the room languages.': 'The default language has to be one of the room\'s languages.',
+      'A room needs at least one district.': 'The room needs at least one puzzle — tick one under "Which puzzles are in the room".',
     },
     fields: {
       id: {
@@ -142,6 +143,29 @@ export default {
       'timer.durationMs': {
         label: 'Time limit (minutes)',
         help: 'How long players have before the friend\'s offer expires. The story shows this number wherever it says {minutes}, so the two always match.',
+      },
+      puzzles: {
+        label: 'Which puzzles are in the room',
+        /* What each one is about, and what players would miss — the schema's
+           own notes name the tools in the engine's words. */
+        optionNotes: {
+          'link-district': 'Spotting fake web addresses. Players earn the card that decodes the emoji notes in Influencer Avenue.',
+          'roulette-corridor': 'Prize wheels that are rigged. Nothing else depends on it.',
+          'influencer-avenue': 'Paid posts and fake product photos. Players earn the report whose numbers open the Algorithm Control Room.',
+          'algorithm-room': 'How ads are aimed at you. Players earn the flashlight that reveals the small print in the Ads Corridor.',
+          'ads-corridor': 'Misleading ads and their small print.',
+          'persuasion-room': 'The tricks ads use to persuade. Nothing else depends on it.',
+        },
+        help: 'Tick the places players will visit. All six is the full game, about 40 minutes; fewer makes a shorter lesson, and the map is redrawn so the journey matches. Leaving one out is safe: if a later puzzle needs the tool it gave, players simply start with that tool in their bag. The questions before and after the game are always included.',
+      },
+      readingWaits: {
+        label: 'Give players time to read',
+        help: 'Normally the game holds each explanation on screen for a moment before the button to go on appears, so a class cannot click straight past it. We are measuring whether that helps, so by default it is on some days and off on others. Choose "Always wait" if your class needs the time, or "Never wait" if your lesson is short.',
+        optionLabels: {
+          byDay: 'Some days, to help us measure it (recommended)',
+          always: 'Always wait',
+          never: 'Never wait',
+        },
       },
       'branding.logo': { label: 'Logo', help: 'Optional. Leave empty to keep the game\'s own title.' },
       'media.baseUrl': {
