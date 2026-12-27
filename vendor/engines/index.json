@@ -22,10 +22,7 @@
       "thumbnailAlt": "The ECHO desktop, from endgameproject.github.io",
       "escappThumbnail": "rooms/er2-escapp-thumbnail.png",
       "escappThumbnailSource": "https://escapp.fi/escapeRooms/1/thumbnail",
-      "escappPublished": "https://iglue-project.github.io/ECHO/",
-      "enginePinned": true,
-      "enginePinnedNote": "Both engines are built from the content-loader branches and committed here, because no published build can read a content bundle yet: ENDGAMEPROJECT/ECHO feature/external-content for the self-hosted one, IGLUE-project/ECHO feature/external-content for the Escapp one. sync-engine leaves them alone. Rebuild and re-commit when either app changes, or drop these flags once builds with the loader are published.",
-      "escappEnginePinned": true
+      "escappPublished": "https://iglue-project.github.io/ECHO/"
     },
     {
       "id": "er3",
@@ -45,10 +42,7 @@
       "timerMinutes": 40,
       "accent": "#ff5500",
       "thumbnail": "rooms/er3.jpg",
-      "thumbnailAlt": "The district map, from endgameproject.github.io",
-      "enginePinned": true,
-      "enginePinnedNote": "Both engines are built from the content-loader branches and committed here, because no published build can read a content bundle yet: ENDGAMEPROJECT/lastchance feature/external-content for the self-hosted one, ENDGAMEPROJECT/lastchance-escapp feature/external-content for the other. They carry no media — the room needs about 40 MB of it — so an exported room loads its images from media.baseUrl, the site that already serves them. sync-engine leaves both zips alone. Rebuild and re-commit when either app changes, or drop these flags once builds with the loader are published.",
-      "escappEnginePinned": true
+      "thumbnailAlt": "The district map, from endgameproject.github.io"
     }
   ]
 }

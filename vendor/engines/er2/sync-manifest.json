@@ -1,12 +1,12 @@
 {
-  "syncedAt": "2026-12-27T10:25:31.592Z",
+  "syncedAt": "2026-12-27T23:01:53.198Z",
   "source": "ENDGAMEPROJECT/ECHO@main",
   "repo": "ENDGAMEPROJECT/ECHO",
   "ref": "main",
-  "engineRef": "ENDGAMEPROJECT/ECHO@gh-pages",
+  "engineRef": "release:engine-0.1.0.zip",
   "escappRepo": "IGLUE-project/ECHO",
-  "escappEngineRef": "IGLUE-project/ECHO@gh-pages",
-  "commit": "18afe32b697c",
+  "escappEngineRef": "release:engine-0.1.0.zip",
+  "commit": "c59da20ad95a",
   "engineBakedBase": null,
   "files": {
     "src/constants/langs/en.js": {
@@ -59,47 +59,47 @@
     },
     "src/contexts/StatsProvider.jsx": {
       "role": "timer duration -> manifest timer.durationMs",
-      "sha": "0259a4a0b26bcc08fd9d95d2ec3e2e276df5a9ce"
+      "sha": "fb6128d436254d6888c2406d163c7a8f12a744fe"
     },
     "src/components/SocialMediaApp/SocialMediaApp.jsx": {
       "role": "login credentials -> manifest credentials.*",
-      "sha": "baaa15ffbaaa0b0911cba0bb9624a2c730e43f62"
+      "sha": "6ff1004c8d2e9fe47a5d7e094385e5acca918cb7"
     },
     "src/pages/Admin/Admin.jsx": {
       "role": "bot/human sampling -> manifest sampling.*",
-      "sha": "24b1affb16714c62e80490b1629f1e0fe5d2b3fb"
+      "sha": "330caf6b9ee7710a37dddf3f76767fcc66874d1a"
     },
     "src/components/PlayerOnboarding/PlayerOnboarding.jsx": {
       "role": "intro video paths -> manifest video.intro*",
-      "sha": "310f8279942246ffe35373fc109ac06111bf7538"
+      "sha": "3c48b27c2cde8fc87284ccb04aea410f12877ac0"
     },
     "src/components/HintsApp/HintsApp.jsx": {
       "role": "intro video replay paths -> manifest video.intro*",
-      "sha": "dfe158e4c3c76ef361f1525dfa722a3fca96405c"
+      "sha": "e3ec95e218b6967ba585e0da88a96b4af0b34d4b"
     },
     "src/pages/AIContent/AIContent.jsx": {
       "role": "explainer video path -> manifest video.explainer",
-      "sha": "edc46b2e9ffc67d2703b16fd1414bea594f3438a"
+      "sha": "8a9485dd60a0f7e31bab8e3c58a333048f205d30"
     },
     "src/pages/Desktop/Desktop.jsx": {
       "role": "outro video paths -> manifest video.outro*",
-      "sha": "7adb34566c4e5daaa604239840918d6557e5675d"
+      "sha": "90e4fdcbbf41986d1c72cd0a721c09db6d3d8d7b"
     },
     "src/contexts/XAPIProvider.jsx": {
       "role": "xAPI config must come from runtime config.json",
-      "sha": "e3c55308bf0ce3d3689e9f801db3e9cbb36d48d6"
+      "sha": "f086b7bd8a5b8d17f3718d21aac3bc16507f1b45"
     },
     "src/server.jsx": {
       "role": "Mirage seeding + xAPI passthrough must come from runtime config",
-      "sha": "439b427c53ff8a27d7eeebe1074bea86d76c01f9"
+      "sha": "8d7988201737d108222cfc61c609fb1805dd9bcd"
     },
     "vite.config.js": {
       "role": "base must be \"./\" for drop-anywhere zips",
-      "sha": "09f900f7f0aa7800c3c5605e3fb14021194e1a27"
+      "sha": "bddae9a88267a11ac7128eb6c1cc326dbb631f75"
     },
     "content/schema.json": {
       "role": "THE content contract",
-      "sha": null
+      "sha": "3506c5e686c54abd60f3d3ad7e15ab5c7939005a"
     }
   }
 }
