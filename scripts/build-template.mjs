@@ -67,10 +67,21 @@ async function readModule(rel, exportName, prelude = '') {
      that is absent here, because imports are stripped. Stubbed to the "no bundle"
      answer — which is exactly what this script wants: the values the app is BUILT
      with are what the template records. */
+  /* Every import an engine module may use has to be stubbed, because the
+     imports were just stripped: a binding that is merely referenced — even
+     inside a getter nobody calls here — crashes the evaluation with a bare
+     ReferenceError that says nothing about which engine or which field. */
   const shim = `const uuid = () => '';\nconst formatDate = () => new Date().toISOString();\n`
     + `const roomSetting = (path, fallback) => fallback;\n`
     + `const externalCodes = () => null;\nconst externalTestItems = () => null;\n`
-    + `const mediaBase = () => '';\n${prelude}`;
+    + `const mediaBase = () => '';\n`
+    /* The reading-wait switch (Last Chance): the template records what the
+       build itself does, and settings.typewriter.holdMs asks this. "Waits on"
+       is the arm the room was authored against. Both spellings, because a
+       build published before the switch became lazy names the constant
+       directly at module scope. */
+    + `const readingWaits = () => true;\nconst readingWaitsArm = () => 'on';\n`
+    + `const READING_WAITS = true;\nconst READING_WAITS_ARM = 'on';\n${prelude}`;
   const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'er2-')), 'mod.mjs');
   fs.writeFileSync(tmp, shim + src);
   const mod = await import(`file://${tmp}`);
