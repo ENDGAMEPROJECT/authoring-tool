@@ -496,3 +496,26 @@ npm run sync-engine      # schema + engine shell
 npm run build-template   # the default ECHO room
 npm run dev
 ```
+
+## Licence
+
+| | Covers | Licence |
+|---|---|---|
+| **This editor** | `src/`, `scripts/`, `public/`, the build config | [EUPL-1.2](LICENSE) — the European Union Public Licence |
+| **The rooms it vendors** | everything under `vendor/engines/` — each room's schema, template content and built engine | that room's own licence: code under EUPL-1.2, content under CC BY-NC-SA 4.0 |
+| **A room a teacher exports** | the content they wrote, and the room it started from | as above — the export ships the room's credits, and `README.txt` says so |
+
+**EUPL-1.2** for the editor: it is the EU's own licence, OSI-approved, published
+in all 24 official languages with every version equally authentic, and it
+carries a compatibility clause so EUPL code can be combined with GPL, AGPL,
+MPL, EPL and CC BY-SA work. The same licence the rooms use
+([ECHO](https://github.com/ENDGAMEPROJECT/ECHO),
+[Last Chance](https://github.com/ENDGAMEPROJECT/lastchance),
+[Last Chance for Escapp](https://github.com/ENDGAMEPROJECT/lastchance-escapp)),
+so nothing here needs a second answer.
+
+Nothing under `vendor/` is this repository's to relicense: it is fetched or
+built from the room repositories by `npm run sync-engine`, and keeps the terms
+they publish it under.
+
+> ENDGAME escape room editor, by the ENDGAME project, licensed under EUPL-1.2.
