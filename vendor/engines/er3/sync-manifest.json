@@ -1,29 +1,29 @@
 {
-  "syncedAt": "2026-12-03T14:42:30.516Z",
+  "syncedAt": "2026-12-27T10:25:40.728Z",
   "source": "ENDGAMEPROJECT/lastchance@main",
   "repo": "ENDGAMEPROJECT/lastchance",
   "ref": "main",
   "engineRef": "ENDGAMEPROJECT/lastchance@gh-pages",
   "escappRepo": "ENDGAMEPROJECT/lastchance-escapp",
   "escappEngineRef": null,
-  "commit": "445a48ad34cf",
+  "commit": "7c81c169c873",
   "engineBakedBase": null,
   "files": {
     "src/i18n/locales/en.js": {
       "role": "locales shape (generated from the translation Sheet)",
-      "sha": "67ac8edab9ef4c1903ac76a48e09bd6297d0c00d"
+      "sha": "7c12c961d597fc7b6a516400a87b4e0114928440"
     },
     "src/i18n/locales/es.js": {
       "role": "locales shape",
-      "sha": "9e10e91ece1bd2268bace9490043aa357d6aa52e"
+      "sha": "d9009ed037bb6182a948f55adfb323e10f2e7401"
     },
     "src/i18n/locales/fi.js": {
       "role": "locales shape",
-      "sha": "ad7b37045956b72237f3084f2ac787ec93dc2cfe"
+      "sha": "8d89158793fe7366e6add704ee069c29f64eb3bf"
     },
     "src/i18n/locales/sr.js": {
       "role": "locales shape",
-      "sha": "7ba11e0422a078ab045e9d6843d8991e8b7fbb66"
+      "sha": "6ea077b76f0ef4cd8d5dc3ae8212a83dacb43222"
     },
     "src/i18n/locales/characters.js": {
       "role": "per-language character names",
@@ -31,27 +31,27 @@
     },
     "src/game/settings.js": {
       "role": "countdown -> manifest timer.durationMs",
-      "sha": "c8a21302ce9ad7366825bca2937527e0f3b7f622"
+      "sha": "3c1d90d64e55165a95811b98a2b2bbdfe08bfe48"
     },
     "src/game/gameData.js": {
       "role": "the puzzle codes -> codes.json",
-      "sha": "f198d18207ab05e9c7004bd343c458a2bb5172ae"
+      "sha": "b768c4315442bf8028497b7fb7531b1d7827c4f7"
     },
     "src/game/testItems.js": {
       "role": "the pre/post-test answer key -> test-items.json",
-      "sha": "aaeca90b74497a71077ca271e7bc59320c7116c8"
+      "sha": "e63e04fa895d806a27ad7c16460c95ec65369133"
     },
     "src/game/assets.js": {
       "role": "asset URLs must resolve against manifest media.baseUrl",
-      "sha": "b77f28a1cd15278bdbcd3d10ff206e6a44149102"
+      "sha": "a230dc6603eb8327e858b5c7a761720186cf1cb0"
     },
     "src/game/xapi.js": {
       "role": "xAPI config must come from runtime config.json",
-      "sha": "cd5ce9e9f95c5b9fb33b9bbdb75d8718d3505dcb"
+      "sha": "7b23cf00ca5ad06c03e097a0fecfb66e9dbfcb9e"
     },
     "src/game/GameContext.jsx": {
       "role": "timer + screen flow",
-      "sha": "5f2573fb5bf5c66b0d45c5d347eb8efff203cd58"
+      "sha": "30c3680c072216226c61cfb0fcac95c7b10938ee"
     },
     "src/rooms/AdsCorridor.jsx": {
       "role": "puzzle content",
@@ -59,7 +59,7 @@
     },
     "src/rooms/AlgorithmRoom.jsx": {
       "role": "puzzle content",
-      "sha": "20ad9fd1e8f7e41f6049ccb8af73a64b4d39081b"
+      "sha": "b5a7b7925a463bcd19e55f5e85b2d3b2921bfa50"
     },
     "src/rooms/InfluencerAvenue.jsx": {
       "role": "puzzle content",
@@ -75,19 +75,19 @@
     },
     "src/rooms/RouletteCorridor.jsx": {
       "role": "puzzle content",
-      "sha": "873ec15272a22867b736127e3ebc306327d69675"
+      "sha": "f0d2e2801089e346e696b790fa1e7123a447d6bf"
     },
     "scripts/i18n-import.mjs": {
       "role": "how translations reach the repo",
-      "sha": "875a4d75363687dd5711d3825113cdb7c7bcd8cc"
+      "sha": "183b78ae841121c3baa15f3c7d45983c1d2a2b27"
     },
     "vite.config.js": {
       "role": "base must be \"./\" for drop-anywhere zips",
-      "sha": "dec3fa55f3b282f982866fb71c660ee3325fa5a3"
+      "sha": "1fed5c40fda6b69b8a1e218fee0ed508c12f07c7"
     },
     "content/schema.json": {
       "role": "THE content contract",
-      "sha": null
+      "sha": "2b47afc365f445a2f3912737e182ba18706dee83"
     }
   }
 }
