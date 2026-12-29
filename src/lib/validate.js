@@ -7,6 +7,8 @@
  * cannot be completed.
  */
 import { schema, files, fileById, get, isParallel, visibleFields, isRequired } from './schema.js';
+import { mediaKey } from './images.js';
+import { escappSolutions } from './escappSolutions.js';
 
 const err = (where, message, severity = 'error') => ({ where, message, severity });
 const warn = (where, message) => err(where, message, 'warning');
@@ -36,25 +38,124 @@ function rowSets(project, file, langs) {
   return langs.map((l) => ({ label: `${file.title} (${l})`, rows: rowsOf(project, file, l), lang: l }));
 }
 
+/**
+ * One field of one row. Split out of checkFields because the same rules have
+ * to reach inside a list: the words of a phrase to reconstruct are fields in
+ * their own right, and an empty one is as broken as an empty row.
+ */
+function checkField(f, v, where, out, seen = null, rowIndex = 0) {
+  /* A box nobody ticked is "no", not "unanswered": `undefined` and `false`
+     mean the same thing to the game. Treating it as empty asked teachers to
+     tick and untick a box to get past Validate. */
+  const empty = f.type === 'boolean' ? false : v == null || v === '';
+  const name = f.label ?? f.name;
+
+  if (f.required && empty) {
+    out.push(err(where, `"${name}" is empty — it needs filling in.`));
+    return;
+  }
+  if (empty) return;
+
+  if (f.unique && seen) {
+    const key = `${f.name}:${v}`;
+    if (seen.has(key)) out.push(err(where, `"${name}" is "${v}", the same as #${seen.get(key) + 1}. Each one needs to be different.`));
+    else seen.set(key, rowIndex);
+  }
+  if (f.type === 'number' && Number.isFinite(Number(v))) {
+    /* Only the range, and only when the value is a number at all: rooms write
+       "3k" into a like count on purpose, and that is display text, not a
+       count this editor should argue with. */
+    const n = Number(v);
+    if (f.min != null && n < f.min) out.push(err(where, `"${name}" is ${v}, below ${f.min}.`));
+    else if (f.max != null && n > f.max) out.push(err(where, `"${name}" is ${v}, above ${f.max}.`));
+  }
+
+  /* A list of plain strings — the wrong options a player chooses between.
+     Two identical ones are one choice wearing two hats, and a blank one is an
+     option the player cannot tell from the others. */
+  if (f.type === 'stringList' && Array.isArray(v)) {
+    const blanks = v.filter((x) => x == null || String(x).trim() === '').length;
+    if (blanks) out.push(err(where, `"${name}" has ${blanks} blank ${blanks === 1 ? 'entry' : 'entries'}.`));
+    const lower = v.filter((x) => x != null).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
+    const twice = lower.filter((x, i) => lower.indexOf(x) !== i);
+    if (twice.length) {
+      out.push(err(where, `"${name}" lists "${twice[0]}" more than once. Players would see the same option twice.`));
+    }
+  }
+
+  /* A list of objects — comments on a post, words in a phrase, options in a
+     question. Each item gets the same treatment its row did. */
+  if (Array.isArray(f.itemFields) && Array.isArray(v)) {
+    const itemSeen = new Map();
+    v.forEach((item, j) => {
+      for (const sub of f.itemFields) {
+        checkField(sub, get(item, sub.name), `${where} · ${f.label ?? f.name} ${j + 1}`, out, itemSeen, j);
+      }
+    });
+  }
+}
+
 function checkFields(rows, file, where, out) {
   const seen = new Map();
   rows.forEach((row, i) => {
     for (const f of file.fields ?? []) {
-      const v = get(row, f.name);
-      const empty = v == null || v === '';
-      const name = f.label ?? f.name;
-      if (f.required && empty) out.push(err(`${where} #${i + 1}`, `"${name}" is empty — it needs filling in.`));
-      if (f.unique && !empty) {
-        const key = `${f.name}:${v}`;
-        if (seen.has(key)) out.push(err(`${where} #${i + 1}`, `"${name}" is "${v}", the same as #${seen.get(key) + 1}. Each one needs to be different.`));
-        else seen.set(key, i);
-      }
-      if (f.type === 'number' && !empty) {
-        if (f.min != null && v < f.min) out.push(err(`${where} #${i + 1}`, `"${name}" is below ${f.min}.`));
-        if (f.max != null && v > f.max) out.push(err(`${where} #${i + 1}`, `"${name}" is above ${f.max}.`));
-      }
+      checkField(f, get(row, f.name), `${where} #${i + 1}`, out, seen, i);
     }
   });
+}
+
+/**
+ * Room settings. Same rules the per-row fields get, applied to the manifest:
+ * required means filled, localized means filled in every language, and a
+ * number means a number the game can use — a count of nothing, half an
+ * account or a negative clock are all things players would meet, not notice.
+ */
+function checkManifest(manifest, langs, out) {
+  const where = 'Room settings';
+  for (const f of visibleFields(schema.manifest.fields ?? [], manifest)) {
+    const v = get(manifest, f.name);
+    const name = f.label ?? f.name;
+    const required = isRequired(f, manifest);
+    /* An absent tick list is the room as published — every puzzle in it. Only
+       an empty list is a teacher saying "none", which no room can be. */
+    const blank = f.type === 'checkboxes'
+      ? Array.isArray(v) && !v.length
+      : v == null || v === '' || (Array.isArray(v) && !v.length);
+
+    if (required && blank) {
+      out.push(err(where, `"${name}" is empty — it needs filling in.`));
+      continue;
+    }
+    if (blank) continue;
+
+    if (f.localized && typeof v === 'object' && !Array.isArray(v)) {
+      const missing = langs.filter((l) => !v[l] || !String(v[l]).trim());
+      /* Only where the game needs the words. An optional description with no
+         Finnish is a choice, and a warning on an untouched room is noise that
+         teaches teachers to ignore the panel. */
+      if (missing.length && required) {
+        out.push(err(where, `"${name}" has no ${missing.join(', ')} text. `
+          + `Players who pick ${missing.length === 1 ? 'that language' : 'those languages'} would see nothing there.`));
+      }
+    }
+
+    if (f.type === 'number' || f.type === 'duration') {
+      const n = f.type === 'duration' ? Number(v) : Number(v);
+      if (!Number.isFinite(n)) { out.push(err(where, `"${name}" is not a number.`)); continue; }
+      /* Durations are stored in milliseconds; a room that starts at or below
+         zero ends before anybody reads the first screen. */
+      const floor = f.type === 'duration' ? 60000 : f.min ?? 1;
+      if (n < floor) {
+        out.push(err(where, f.type === 'duration'
+          ? `"${name}" is ${Math.round(n / 60000)} minutes. The room needs at least one minute on the clock.`
+          : `"${name}" is ${n}, below the minimum of ${floor}.`));
+      } else if (f.max != null && n > f.max) {
+        out.push(err(where, `"${name}" is ${n}, above the maximum of ${f.max}.`));
+      } else if (f.type === 'number' && !Number.isInteger(n)) {
+        out.push(err(where, `"${name}" is ${n}. It counts things, so it has to be a whole number.`));
+      }
+    }
+  }
 }
 
 function checkRule(rule, { project, file, lang, rows, manifest }, out) {
@@ -138,6 +239,25 @@ function checkRule(rule, { project, file, lang, rows, manifest }, out) {
       const field = (file.fields ?? []).find((f) => f.name === rule.field);
       const src = field?.source;
       if (!src) break;
+
+      /* The questions live in the dictionary and the answers live here, so
+         the two lists have to be the same length. Deleting an answer used to
+         leave its question in the room: players were still asked, nothing
+         could be marked right, and Validate said the room was ready. */
+      const branch = String(src.path ?? '').split('.{index}')[0];
+      for (const l of manifest.languages ?? []) {
+        const asked = branch.split('.').reduce(
+          (o, k) => (o == null ? undefined : o[k]), project.content[src.file]?.[l]);
+        if (!Array.isArray(asked) || asked.length === rows.length) continue;
+        const gap = Math.abs(asked.length - rows.length);
+        const q = (n) => `${n} question${n === 1 ? '' : 's'}`;
+        out.push(err(where, asked.length > rows.length
+          ? `${l}: the room asks ${q(asked.length)} but only ${rows.length} ${rows.length === 1 ? 'has' : 'have'} an answer here. `
+            + `Players would be asked ${q(gap)} that nothing can mark.`
+          : `${l}: ${rows.length} answer${rows.length === 1 ? '' : 's'} here, but the room only asks ${q(asked.length)}. `
+            + `The last ${gap} would never be used.`));
+      }
+
       rows.forEach((row, i) => {
         const key = get(row, rule.field);
         const path = String(src.path ?? '').replace('{index}', String(i));
@@ -234,6 +354,52 @@ function checkRule(rule, { project, file, lang, rows, manifest }, out) {
     }
     /* A manifest list that must not be empty — a room with no districts at all
        would have nothing between its two tests. */
+    case 'spelledByLetters': {
+      /* Some codes are not typed, they are spelled: each poster hides one
+         letter, and the wall reads left to right. The game joins those
+         letters, so the value here is a copy — a teacher who edits it changes
+         nothing, and the room still wants what the posters spell.
+
+         Compared as a set of letters rather than in order: the reading order
+         lives in the room's own component, not in the dictionary, so order is
+         not knowable here. Different letters is the case that locks a room. */
+      const sorted = (word) => [...String(word ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')].sort().join('');
+      rows.forEach((row, i) => {
+        const path = get(row, rule.pathField ?? 'perLanguage');
+        if (!path) return;
+        const value = get(row, rule.field ?? 'value');
+        if (!value) return;
+        for (const l of manifest.languages ?? []) {
+          const posters = String(path).split('.').reduce(
+            (o, k) => (o == null ? undefined : o[k]), project.content[rule.file ?? 'locales']?.[l]);
+          if (!Array.isArray(posters) || !posters.length) continue;
+          const letters = posters.map((poster) => poster?.letter ?? '').join('');
+          if (!letters) continue;
+          /* Only the default language can be compared with this single value;
+             the others each spell their own word, which is the point. */
+          if (l !== (manifest.defaultLanguage ?? (manifest.languages ?? [])[0])) continue;
+          if (sorted(letters) !== sorted(value)) {
+            out.push(err(`${where} #${i + 1}`,
+              `"${value}" is not what the posters spell. The game reads the letter hidden in each poster `
+              + `(${l}: ${[...letters].join(', ')}), so this row follows the posters — change their letters `
+              + `under the room's text, not this value.`));
+          }
+        }
+      });
+      break;
+    }
+    case 'readOffArtwork': {
+      /* Some answers are printed on a picture the editor cannot redraw. The
+         keypad takes whatever is typed here, so a different value locks the
+         room: the door wants one thing and the artwork shows another. */
+      const row = rows.find((r) => get(r, rule.idField ?? 'id') === rule.id);
+      if (!row) break;
+      const value = get(row, rule.field);
+      if (value == null || value === '' || String(value) === String(rule.expected)) break;
+      out.push(err(where,
+        `${msg} It is "${value}" here, and the picture shows "${rule.expected}".`));
+      break;
+    }
     case 'minListLengthOn': {
       const list = get(manifest, rule.field) ?? [];
       if (list.length < (rule.min ?? 1)) out.push(err(where, `${msg} (have ${list.length}).`));
@@ -358,6 +524,27 @@ export function validate(project) {
     }
   }
 
+  /* The room's own settings. Every field here is declared in the schema with
+     its `required`, `min` and `max`, but nothing read them: a room with no
+     title, no time limit and no password exported with "0 to fix", and the
+     game showed a clock counting down from "-5:00". */
+  checkManifest(manifest, langs, out);
+
+  /* An Escapp room is graded by Escapp's server against answers written into
+     escape-room.json at export. A puzzle whose answer cannot be worked out
+     ships with an empty one, and every player's correct answer is then marked
+     wrong — with nothing on screen to say so. The builder already knows when
+     it cannot derive a value; this is where a teacher hears about it. */
+  if (project.config?.platform === 'escapp' && schema.escappPuzzles) {
+    for (const puzzle of escappSolutions(project)) {
+      if (puzzle.value != null && puzzle.value !== '') continue;
+      out.push(err('Deployment',
+        `Escapp grades "${puzzle.title ?? `puzzle ${puzzle.id}`}" against an answer this room cannot provide. `
+        + (puzzle.warning ?? 'Nothing here can tell Escapp what a correct answer looks like.')
+        + ' Exported as it is, players who solve it would be marked wrong.'));
+    }
+  }
+
   // Manifest-level rules, then deployment config.
   for (const rule of schemaRules()) checkRule(rule, { project, file: null, rows: [], manifest }, out);
 
@@ -372,7 +559,7 @@ export function validate(project) {
           const v = get(row, f.name);
           if (!v) return;
           if (/^https?:\/\//.test(v)) { inherited.add(v); return; }
-          if (!project.media?.[v]) {
+          if (!project.media?.[mediaKey(v)]) {
             out.push(err(`${label} #${i + 1}`, `Image "${v}" is referenced but not in the project.`));
           }
         });
