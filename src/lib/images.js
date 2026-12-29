@@ -58,5 +58,34 @@ export function safeName(name, forceExt) {
 export const mediaKey = (value) =>
   typeof value === 'string' && value.startsWith('media/') ? value.slice('media/'.length) : value;
 
+/**
+ * Pick a filename not already taken by a different picture in `existing`.
+ * Appends `-2`, `-3`, … before the extension on collision.
+ */
+export async function uniqueMediaName(name, blob, existing) {
+  if (!existing || !Object.hasOwn(existing, name)) return name;
+  if (await sameBlob(existing[name], blob)) return name;
+  const dot = name.lastIndexOf('.');
+  const stem = dot === -1 ? name : name.slice(0, dot);
+  const ext = dot === -1 ? '' : name.slice(dot);
+  for (let n = 2; ; n += 1) {
+    const candidate = `${stem}-${n}${ext}`;
+    if (!Object.hasOwn(existing, candidate)) return candidate;
+    if (await sameBlob(existing[candidate], blob)) return candidate;
+  }
+}
+
+async function sameBlob(a, b) {
+  if (a === b) return true;
+  if (!a || !b || a.size !== b.size) return false;
+  const [ab, bb] = await Promise.all([a.arrayBuffer(), b.arrayBuffer()]);
+  const ua = new Uint8Array(ab);
+  const ub = new Uint8Array(bb);
+  for (let i = 0; i < ua.length; i += 1) {
+    if (ua[i] !== ub[i]) return false;
+  }
+  return true;
+}
+
 export const formatBytes = (n) =>
   n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`;

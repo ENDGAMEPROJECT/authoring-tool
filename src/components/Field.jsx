@@ -484,9 +484,9 @@ function ImageField({ field, value, media, onChange }) {
     setBusy(true);
     try {
       const out = await processImage(file, field.profile ?? 'post');
-      media.put(out.name, out.blob);
+      const storedName = await media.put(out.name, out.blob);
       setNote(`${formatBytes(out.originalBytes)} → ${formatBytes(out.bytes)} · ${out.width}×${out.height} webp`);
-      onChange(`media/${out.name}`);
+      onChange(`media/${storedName}`);
     } finally {
       setBusy(false);
     }

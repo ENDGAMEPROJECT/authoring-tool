@@ -18,6 +18,7 @@ import { applyCopy } from './lib/teacherCopy.js';
 import { isChanged, originalRowFinder, originalText } from './lib/original.js';
 import { saveDraft, loadDraft, discardDraft, whenSaved } from './lib/drafts.js';
 import { openPreview, updatePreviewContent, previewProblem } from './lib/preview.js';
+import { uniqueMediaName } from './lib/images.js';
 
 /** The "how this works" box at the top of a sidebar page, when the room has one. */
 function Intro({ itemKey }) {
@@ -75,7 +76,11 @@ export default function App() {
 
   const media = useMemo(() => ({
     get: (name) => project?.media?.[name],
-    put: (name, blob) => setProject((p) => ({ ...p, media: { ...p.media, [name]: blob } })),
+    put: async (name, blob) => {
+      const stored = await uniqueMediaName(name, blob, project?.media);
+      setProject((p) => ({ ...p, media: { ...p.media, [stored]: blob } }));
+      return stored;
+    },
   }), [project]);
 
   /* The room this project started from, for the "changed" dots and the
