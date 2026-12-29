@@ -8,7 +8,7 @@
  */
 import { schema, files, fileById, get, isParallel, visibleFields, isRequired } from './schema.js';
 import { mediaKey } from './images.js';
-import { escappSolutions } from './escappSolutions.js';
+import { escappSolutions, spelledWordsFor } from './escappSolutions.js';
 
 const err = (where, message, severity = 'error') => ({ where, message, severity });
 const warn = (where, message) => err(where, message, 'warning');
@@ -480,6 +480,8 @@ export function validate(project, original = null) {
     return out;
   }
 
+  checkHardcodedCodes(project, langs, out);
+
   for (const file of files) {
     if (file.shape === 'tree') {
       for (const rule of file.rules ?? []) checkRule(rule, { project, file, rows: [], manifest }, out);
@@ -685,6 +687,65 @@ function checkPlaceholders(project, original, langs, out) {
           }
         }
       });
+    }
+  }
+}
+
+function wholeWordRegex(value) {
+  return new RegExp(
+    `(?<![\\p{L}\\p{N}_@/.-])${String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_/-]|\\.[\\p{L}\\p{N}])`,
+    'u'
+  );
+}
+
+function checkHardcodedCodes(project, langs, out) {
+  const localesFile = fileById('locales');
+  const codeRows = project.content?.codes;
+  if (!localesFile || !Array.isArray(codeRows)) return;
+
+  const warnInTree = (value, token, langList, what) => {
+    if (!value || String(value).length < 3) return;
+    const re = wholeWordRegex(value);
+    const places = [];
+    const add = (label, target) => {
+      if (!places.some((p) => p.label === label)) places.push({ label, target });
+    };
+    for (const l of langList) {
+      const tree = project.content[localesFile.id]?.[l];
+      if (!tree) continue;
+      for (const [path, text] of allTextEntries(tree)) {
+        if (re.test(text)) {
+          const place = treePlace(localesFile, path);
+          add(langList.length === 1 ? `${place.label} (${l})` : place.label, place.target);
+        }
+      }
+    }
+    if (!places.length) return;
+    const names = places.map((p) => p.label);
+    out.push({
+      ...warn(names[0],
+        `The ${what} "${value}" is written out in ${names.length === 1 ? names[0] : `${names.length} places (${names.join(', ')})`}. `
+        + `If you change it, that text will still show the old code. `
+        + `Write ${token} there instead and the game fills in the current code.`),
+      target: places[0].target,
+    });
+  };
+
+  const door = codeRows.find((c) => c.id === 'algorithmRoom');
+  if (door?.value) warnInTree(String(door.value).trim(), '{door_code}', langs, 'Algorithm Control Room code');
+
+  const tokenFor = (row) => (
+    row.id === 'adsCorridor' || row.perLanguage === 'rooms.ads.posters' ? '{ads_code}'
+      : row.id === 'persuasion' || row.perLanguage === 'rooms.persuasion.posters' ? '{persuasion_code}'
+        : null
+  );
+  for (const row of codeRows) {
+    if (!row.perLanguage) continue;
+    const token = tokenFor(row);
+    if (!token) continue;
+    const words = spelledWordsFor(row.perLanguage, project);
+    for (const l of langs) {
+      if (words[l]) warnInTree(words[l], token, [l], `${row.label || row.id} code`);
     }
   }
 }
