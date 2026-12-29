@@ -56,3 +56,36 @@ export function safeName(name, forceExt) {
 
 export const formatBytes = (n) =>
   n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+
+/* ---- Where an uploaded file lives -----------------------------------------
+
+   The media store is keyed by bare file name ("logo.webp"), and the bundle
+   writes it to content/media/logo.webp. What the content must REFER to is
+   "media/logo.webp": the engine resolves that against the bundle, and
+   anything else against the page, where the file is not. A bare name is why a
+   teacher's logo looked right in the editor and came out broken in the game.
+*/
+export const MEDIA_PREFIX = 'media/';
+
+/** The store's key for a reference, old-style (bare) or new ("media/x.webp"). */
+export const mediaKey = (ref) =>
+  typeof ref === 'string' ? ref.replace(/^(content\/)?media\//, '') : ref;
+
+/** What the content should say for a file now in the store under `name`. */
+export const mediaRef = (name) => `${MEDIA_PREFIX}${mediaKey(name)}`;
+
+/**
+ * A name no other file is using. Two teachers' photo.png are two pictures;
+ * keyed by name alone, the second quietly replaced the first everywhere in
+ * the room.
+ */
+export function freeMediaName(name, taken) {
+  if (!taken || !Object.prototype.hasOwnProperty.call(taken, name)) return name;
+  const dot = name.lastIndexOf('.');
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const ext = dot > 0 ? name.slice(dot) : '';
+  for (let n = 2; ; n++) {
+    const candidate = `${stem}-${n}${ext}`;
+    if (!Object.prototype.hasOwnProperty.call(taken, candidate)) return candidate;
+  }
+}

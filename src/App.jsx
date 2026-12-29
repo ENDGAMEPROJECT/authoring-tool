@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { schema, files, fileById, isParallel, get, set, visibleFields, setActiveSchema, activeRoomId } from './lib/schema.js';
-import { emptyProject, saveProject, loadProject, download, withManifestDefaults } from './lib/project.js';
+import { mediaKey, freeMediaName } from './lib/images.js';
+import { withMediaRefs, emptyProject, saveProject, loadProject, download, withManifestDefaults } from './lib/project.js';
 import { loadTemplate, loadLocaleScaffold, hasTemplate } from './lib/template.js';
 import { loadSchema, roomById } from './lib/rooms.js';
 import { seedLanguages, languagesNeedingSeed, languageName } from './lib/languages.js';
@@ -11,7 +12,7 @@ import { validate } from './lib/validate.js';
 import Field from './components/Field.jsx';
 import ValidationPanel from './components/ValidationPanel.jsx';
 import BusyOverlay from './components/BusyOverlay.jsx';
-import { EndgameLogo, EuCofunded, LiveRoomLink } from './components/Brand.jsx';
+import { EndgameLogo, EuCofunded, LiveRoomLink, BetaTag } from './components/Brand.jsx';
 import EscappPanel from './components/EscappPanel.jsx';
 import PlatformGuide from './components/PlatformGuide.jsx';
 import { applyCopy } from './lib/teacherCopy.js';
@@ -74,8 +75,13 @@ export default function App() {
   const langs = project?.manifest?.languages ?? ['en'];
 
   const media = useMemo(() => ({
-    get: (name) => project?.media?.[name],
+    /* Content may refer to a file either way round: "media/logo.webp" as it
+       should, or a bare "logo.webp" from a project saved before that was
+       fixed. Both name the same stored blob. */
+    get: (ref) => project?.media?.[mediaKey(ref)],
     put: (name, blob) => setProject((p) => ({ ...p, media: { ...p.media, [name]: blob } })),
+    /** A name that will not overwrite a picture already in this room. */
+    free: (name) => freeMediaName(name, project?.media ?? {}),
   }), [project]);
 
   /* The room this project started from, for the "changed" dots and the
@@ -122,7 +128,9 @@ export default function App() {
     }
   };
 
-  const open = (p, startedFrom = null) => {
+  const open = (raw, startedFrom = null) => {
+    /* Old projects carry bare image names, which the game cannot find. */
+    const p = withMediaRefs(raw);
     openedAs.current = p;
     setSaveState(null);
     setProject(p);
@@ -215,6 +223,11 @@ export default function App() {
   const NAV = (schema.navigation ?? []).filter((group) => !group.whenPuzzle
     || !Array.isArray(keptPuzzles) || keptPuzzles.includes(group.whenPuzzle));
 
+  /* Start here links straight into those groups, so it has to lose the same
+     ones: a button for a district the room no longer has opened a page that
+     was not there to open. */
+  const navKeys = new Set(NAV.flatMap((group) => (group.items ?? []).map(keyOf)));
+
   if (!project) {
     return (
       <>
@@ -291,7 +304,7 @@ export default function App() {
           ← All rooms
         </button>
         <div className="sidebar-head">
-          <h1>{room.name}</h1>
+          <h1>{room.name} <BetaTag /></h1>
           <p className="sidebar-sub">{room.subtitle}</p>
         </div>
 
@@ -402,6 +415,7 @@ export default function App() {
           {item?.panel === 'start' && <StartHere
             guide={schema.teacherCopy.startHere}
             changed={changed}
+            keys={navKeys}
             onGo={(k) => setSelected(k)}
           />}
 
@@ -526,7 +540,7 @@ function Start({ onNew, onTemplate, onOpen, onContinue, busy, theme, onToggleThe
         {theme === 'dark' ? '◑' : '◐'}
       </button>
       <EndgameLogo theme={theme} className="start-logo" />
-      <h1>{room.name}</h1>
+      <h1>{room.name} <BetaTag /></h1>
       <p>{room.description}</p>
       <p>
         <LiveRoomLink url={room.published} />
@@ -900,12 +914,20 @@ const listOf = (items) => (items.length < 2 ? items.join('') : `${items.slice(0,
  * The first page of a room: the order to work in, each step a button to its
  * page, with the same "changed" dot the sidebar shows.
  */
-function StartHere({ guide, changed, onGo }) {
+function StartHere({ guide, changed, keys, onGo }) {
+  /* A panel (Room settings, Deployment) is always there; a content link is
+     only there while its district is. */
+  const reachable = ([, key]) => !keys || key.startsWith('panel:') || keys.has(key);
+  const steps = (guide.steps ?? [])
+    .map((step) => ({ ...step, links: (step.links ?? []).filter(reachable) }))
+    /* A step that only ever explained something stays; one whose every button
+       led into a district the room dropped has nothing left to do. */
+    .filter((step, i) => !(guide.steps[i].links ?? []).length || step.links.length);
   return (
     <div className="start-here">
       {guide.intro && <div className="intro"><p>{guide.intro}</p></div>}
       <ol className="steps">
-        {guide.steps.map((step, i) => {
+        {steps.map((step, i) => {
           const done = (step.go ?? []).some((k) => changed.has(k));
           return (
             <li key={i} className="step">

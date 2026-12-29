@@ -10,6 +10,7 @@
  *   .editor/project.json                   editor-only metadata (schema version)
  */
 import JSZip from 'jszip';
+import { mediaRef } from './images.js';
 import { schema, files, isParallel, pathFor, activeRoomId, get } from './schema.js';
 
 const EDITOR_META = '.editor/project.json';
@@ -32,6 +33,35 @@ export function withManifestDefaults(project) {
     set(project.manifest, f.name, structuredClone(f.default));
   }
   return project;
+}
+
+/**
+ * Heal references written before uploads knew where they lived.
+ *
+ * An upload used to be recorded as "logo.webp" while the file went to
+ * content/media/logo.webp, so the game looked for it beside index.html and
+ * showed a broken image. Any reference that names a file this project carries
+ * is rewritten to the bundle-relative form the engine resolves. Saved projects
+ * and exported rooms both come back through here, so a teacher reopening last
+ * term's room gets it fixed by opening it.
+ */
+export function withMediaRefs(project) {
+  const names = new Set(Object.keys(project?.media ?? {}));
+  if (!names.size) return project;
+  let healed = 0;
+  const walk = (node) => {
+    if (Array.isArray(node)) return node.map(walk);
+    if (node && typeof node === 'object') {
+      const out = {};
+      for (const [k, v] of Object.entries(node)) out[k] = walk(v);
+      return out;
+    }
+    if (typeof node === 'string' && names.has(node)) { healed++; return mediaRef(node); }
+    return node;
+  };
+  const next = { ...project, manifest: walk(project.manifest), content: walk(project.content) };
+  if (healed) console.info(`[editor] repointed ${healed} image reference(s) at the room's own media folder.`);
+  return next;
 }
 
 export function emptyProject(languages = ['en']) {
