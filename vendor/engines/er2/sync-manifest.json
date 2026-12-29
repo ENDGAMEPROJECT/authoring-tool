@@ -1,12 +1,12 @@
 {
-  "syncedAt": "2026-12-29T21:52:22.121Z",
+  "syncedAt": "2026-12-29T22:14:38.000Z",
   "source": "TinyTitan33/ECHO@bug-fixes",
   "repo": "TinyTitan33/ECHO",
   "ref": "bug-fixes",
-  "engineRef": "built from TinyTitan33/ECHO@098cee6c09b9",
+  "engineRef": "built from TinyTitan33/ECHO@623033cdd16b",
   "escappRepo": "TinyTitan33/ECHO-escapp",
-  "escappEngineRef": "built from TinyTitan33/ECHO-escapp@50f445ab1d4e",
-  "commit": "098cee6c09b9",
+  "escappEngineRef": "built from TinyTitan33/ECHO-escapp@b0663b7d09ed",
+  "commit": "623033cdd16b",
   "engineBakedBase": null,
   "files": {
     "src/constants/langs/en.js": {
@@ -79,7 +79,7 @@
     },
     "src/pages/AIContent/AIContent.jsx": {
       "role": "explainer video path -> manifest video.explainer",
-      "sha": "466723025a42da07ea0f891eb07ba1b667d75404"
+      "sha": "7ad57baf8c4a3415a5cb198df650fba5d0dba065"
     },
     "src/pages/Desktop/Desktop.jsx": {
       "role": "outro video paths -> manifest video.outro*",
