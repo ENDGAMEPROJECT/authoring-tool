@@ -26,6 +26,7 @@ export async function processImage(file, profileName = 'post') {
   bitmap.close?.();
 
   const blob = await new Promise((res) => canvas.toBlob(res, 'image/webp', profile.quality));
+  if (!blob) throw new Error('Could not convert this picture.');
   return {
     blob,
     width: w,
@@ -33,6 +34,7 @@ export async function processImage(file, profileName = 'post') {
     originalBytes: file.size,
     bytes: blob.size,
     name: safeName(file.name, 'webp'),
+    wasGif: file.type === 'image/gif' || /\.gif$/i.test(file.name),
   };
 }
 

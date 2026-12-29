@@ -476,18 +476,25 @@ function Origin({ value, media }) {
 function ImageField({ field, value, media, onChange }) {
   const [busy, setBusy] = React.useState(false);
   const [note, setNote] = React.useState(null);
+  const [error, setError] = React.useState(null);
   const [broken, setBroken] = React.useState(false);
 
   const onPick = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setBusy(true);
+    setError(null);
     try {
       const out = await processImage(file, field.profile ?? 'post');
       const storedName = await media.put(out.name, out.blob);
-      setNote(`${formatBytes(out.originalBytes)} → ${formatBytes(out.bytes)} · ${out.width}×${out.height} webp`);
+      const gifNote = out.wasGif ? ' · An animated GIF becomes a still picture.' : '';
+      setNote(`${formatBytes(out.originalBytes)} → ${formatBytes(out.bytes)} · ${out.width}×${out.height} webp${gifNote}`);
       onChange(`media/${storedName}`);
+    } catch {
+      setNote(null);
+      setError('This picture could not be read. Use a PNG or JPG file. An animated GIF becomes a still picture.');
     } finally {
+      e.target.value = '';
       setBusy(false);
     }
   };
@@ -498,10 +505,11 @@ function ImageField({ field, value, media, onChange }) {
       <div className="image-meta">
         <input type="file" accept="image/*" disabled={busy} onChange={onPick} />
         <Origin value={value} media={media} />
+        {error && <p className="help warn">{error}</p>}
         {broken && <p className="help warn">This image did not load. Check the URL, or upload a replacement.</p>}
         {note && <p className="help">{note}</p>}
         {value && (
-          <button type="button" className="danger link-button" onClick={() => { onChange(''); setNote(null); }}>
+          <button type="button" className="danger link-button" onClick={() => { onChange(''); setNote(null); setError(null); }}>
             Remove
           </button>
         )}
