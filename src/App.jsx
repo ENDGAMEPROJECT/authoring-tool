@@ -87,6 +87,15 @@ export default function App() {
      reset buttons. Only a project that began as the original room has one:
      against a blank room, everything would count as changed. */
   const [original, setOriginal] = useState(null);
+  const templateCache = React.useRef({});
+  const resolveOriginal = async () => {
+    if (original) return original;
+    if (!room || !hasTemplate()) return null;
+    if (!templateCache.current[room.id]) {
+      templateCache.current[room.id] = await loadTemplate();
+    }
+    return templateCache.current[room.id];
+  };
   /* A row to scroll to after a click in the validation list. */
   const [jump, setJump] = useState(null);
 
@@ -370,14 +379,14 @@ export default function App() {
             onClick={startPreview}
             title="Play the room as it is now, in a new tab. After more changes, reload that tab to see them."
           >▶ Preview</button>
-          <button onClick={() => setIssues(validate(project))}>Validate</button>
+          <button onClick={async () => setIssues(validate(project, await resolveOriginal()))}>Validate</button>
           <button disabled={!!busy} onClick={async () => {
             setBusy('Saving the project…');
             download(await saveProject(project), `${project.manifest.id || 'room'}.room.zip`);
             setBusy(null);
           }}>Save project</button>
           <button className="primary" disabled={!!busy} onClick={async () => {
-            const found = validate(project);
+            const found = validate(project, await resolveOriginal());
             if (found.some((i) => i.severity === 'error')) { setIssues(found); setBlockedExport(true); return; }
             setBusy('Building the room…');
             setProgress(null);

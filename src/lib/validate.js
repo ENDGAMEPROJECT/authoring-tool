@@ -84,6 +84,28 @@ function checkManifestFields(manifest, langs, out) {
   }
 }
 
+function checkStringList(list, fieldLabel, where, prefix, rightWord, out) {
+  if (!Array.isArray(list)) return;
+  const seen = new Set();
+  const reportedDupe = new Set();
+  const rightNorm = typeof rightWord === 'string' ? rightWord.trim().toLowerCase() : '';
+  let reportedRight = false;
+  for (const raw of list) {
+    const trimmed = String(raw ?? '').trim();
+    if (!trimmed) continue;
+    const norm = trimmed.toLowerCase();
+    if (seen.has(norm) && !reportedDupe.has(norm)) {
+      reportedDupe.add(norm);
+      out.push(err(where, `${prefix}"${fieldLabel}" lists "${trimmed}" more than once.`));
+    }
+    seen.add(norm);
+    if (rightNorm && norm === rightNorm && !reportedRight) {
+      reportedRight = true;
+      out.push(err(where, `${prefix}"${fieldLabel}" includes "${trimmed}", which is the same as the right word.`));
+    }
+  }
+}
+
 function checkFields(rows, file, where, out) {
   const seen = new Map();
   rows.forEach((row, i) => {
@@ -98,6 +120,26 @@ function checkFields(rows, file, where, out) {
         else seen.set(key, i);
       }
       if (!empty) checkNumberValue(f, v, `${where} #${i + 1}`, out);
+      if (f.type === 'stringList') {
+        checkStringList(v, name, `${where} #${i + 1}`, '', row.correct, out);
+      }
+      if (f.type === 'list' && Array.isArray(v)) {
+        v.forEach((item, j) => {
+          const itemPrefix = `"${name}" #${j + 1}: `;
+          for (const sub of f.itemFields ?? []) {
+            const sv = get(item, sub.name);
+            const sEmpty = isEmpty(sv);
+            const sName = sub.label ?? sub.name;
+            if (sub.required && sEmpty && sub.type !== 'boolean') {
+              out.push(err(`${where} #${i + 1}`, `${itemPrefix}"${sName}" is empty — it needs filling in.`));
+            }
+            if (!sEmpty) checkNumberValue(sub, sv, `${where} #${i + 1}`, out, itemPrefix);
+            if (sub.type === 'stringList') {
+              checkStringList(sv, sName, `${where} #${i + 1}`, itemPrefix, item?.correct, out);
+            }
+          }
+        });
+      }
     }
   });
 }
@@ -322,7 +364,7 @@ function checkRule(rule, { project, file, lang, rows, manifest }, out) {
   }
 }
 
-export function validate(project) {
+export function validate(project, original = null) {
   const out = [];
   const manifest = project.manifest ?? {};
   const langs = manifest.languages ?? [];
@@ -379,6 +421,7 @@ export function validate(project) {
   for (const file of files) {
     if (file.shape === 'tree') {
       for (const rule of file.rules ?? []) checkRule(rule, { project, file, rows: [], manifest }, out);
+      if (original) checkEmptyTreeTexts(project, original, file, langs, out);
       continue;
     }
 
@@ -442,6 +485,53 @@ export function validate(project) {
   }
 
   return out.map((issue) => ({ ...issue, target: issue.target ?? targetOf(issue.where) }));
+}
+
+/** Every [dottedPath, stringValue] leaf in a locale tree, including inside arrays. */
+function allTextEntries(node, prefix = '', out = []) {
+  if (typeof node === 'string') { out.push([prefix.slice(0, -1), node]); return out; }
+  if (node && typeof node === 'object') {
+    for (const [k, v] of Object.entries(node)) {
+      allTextEntries(v, `${prefix}${k}.`, out);
+    }
+  }
+  return out;
+}
+
+/** Sidebar label and jump target for a path inside a tree file. */
+function treePlace(file, path) {
+  for (const group of schema.navigation ?? []) {
+    for (const it of group.items ?? []) {
+      if (it.file === file.id && it.subtree && (path === it.subtree || path.startsWith(`${it.subtree}.`))) {
+        const label = it.title === 'Room text' || it.title === 'Hints'
+          ? `${group.title} · ${it.title}`
+          : it.title;
+        return { label, target: { file: file.id, subtree: it.subtree } };
+      }
+    }
+  }
+  return { label: file.title ?? file.id, target: { file: file.id } };
+}
+
+function checkEmptyTreeTexts(project, original, file, langs, out) {
+  const origTrees = original.content?.[file.id] ?? {};
+  const fallbackLang = original.manifest?.defaultLanguage ?? Object.keys(origTrees)[0];
+  for (const l of langs) {
+    const tree = project.content[file.id]?.[l];
+    const origTree = origTrees[l] ?? origTrees[fallbackLang];
+    if (!tree || !origTree) continue;
+    for (const [path, val] of allTextEntries(tree)) {
+      if (val.trim() !== '') continue;
+      const origVal = get(origTree, path);
+      if (typeof origVal === 'string' && origVal.trim() !== '') {
+        const place = treePlace(file, path);
+        out.push({
+          ...warn(`${place.label} (${l})`, `"${path}" is empty (the original room has text here).`),
+          target: place.target,
+        });
+      }
+    }
+  }
 }
 
 /** Dotted paths of the text values in a tree that pass `test`. */
