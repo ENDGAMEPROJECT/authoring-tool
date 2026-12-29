@@ -184,6 +184,26 @@
         {
           "kind": "sameKeysAcrossLanguages",
           "message": "Some keys are missing a translation."
+        },
+        {
+          "kind": "letterInText",
+          "path": "rooms.ads.posters",
+          "letterField": "letter",
+          "textFields": [
+            "truthTitle",
+            "truth"
+          ],
+          "message": "The code letter must be one letter that is in the text of the poster."
+        },
+        {
+          "kind": "letterInText",
+          "path": "rooms.persuasion.posters",
+          "letterField": "letter",
+          "textFields": [
+            "headline",
+            "sub"
+          ],
+          "message": "The code letter must be one letter that is in the text of the poster."
         }
       ]
     },

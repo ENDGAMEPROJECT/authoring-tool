@@ -371,6 +371,29 @@ function checkRule(rule, { project, file, lang, rows, manifest }, out) {
       });
       break;
     }
+    case 'letterInText': {
+      const place = treePlace(file, rule.path);
+      for (const l of manifest.languages ?? []) {
+        const list = get(project.content[file.id]?.[l], rule.path);
+        if (!Array.isArray(list)) continue;
+        list.forEach((poster, i) => {
+          const raw = poster?.[rule.letterField];
+          const letter = typeof raw === 'string' ? raw.trim() : '';
+          const chars = [...letter];
+          const combined = (rule.textFields ?? [])
+            .map((tf) => String(poster?.[tf] ?? ''))
+            .join(' ')
+            .toLowerCase();
+          if (chars.length !== 1 || !combined.includes(letter.toLowerCase())) {
+            out.push({
+              ...err(`${place.label} (${l})`, `Poster #${i + 1}: ${msg}`, sev),
+              target: place.target,
+            });
+          }
+        });
+      }
+      break;
+    }
     default:
       break;
   }
