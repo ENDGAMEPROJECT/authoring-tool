@@ -37,12 +37,35 @@ function rowSets(project, file, langs) {
   return langs.map((l) => ({ label: `${file.title} (${l})`, rows: rowsOf(project, file, l), lang: l }));
 }
 
+const isEmpty = (v) => v == null || (typeof v === 'string' && v.trim() === '');
+
+function checkManifestFields(manifest, langs, out) {
+  for (const f of visibleFields(schema.manifest?.fields ?? [], manifest)) {
+    const v = get(manifest, f.name);
+    const name = f.label ?? f.name;
+    const req = isRequired(f, manifest);
+    if (f.localized || f.perLanguage) {
+      if (!req) continue;
+      for (const l of langs) {
+        const lv = v && typeof v === 'object' ? v[l] : null;
+        if (isEmpty(lv)) {
+          out.push(err('Room settings', `"${name}" (${l}) is empty — it needs filling in.`));
+        }
+      }
+      continue;
+    }
+    if (req && isEmpty(v) && f.type !== 'boolean') {
+      out.push(err('Room settings', `"${name}" is empty — it needs filling in.`));
+    }
+  }
+}
+
 function checkFields(rows, file, where, out) {
   const seen = new Map();
   rows.forEach((row, i) => {
     for (const f of file.fields ?? []) {
       const v = get(row, f.name);
-      const empty = v == null || v === '';
+      const empty = isEmpty(v);
       const name = f.label ?? f.name;
       if (f.required && empty && f.type !== 'boolean') out.push(err(`${where} #${i + 1}`, `"${name}" is empty — it needs filling in.`));
       if (f.unique && !empty) {
@@ -359,7 +382,8 @@ export function validate(project) {
     }
   }
 
-  // Manifest-level rules, then deployment config.
+  // Manifest fields and manifest-level rules, then deployment config.
+  checkManifestFields(manifest, langs, out);
   for (const rule of schemaRules()) checkRule(rule, { project, file: null, rows: [], manifest }, out);
 
   // Bundled media must be present. An absolute URL is inherited from the
