@@ -225,6 +225,15 @@
           "kind": "minCount",
           "min": 1,
           "message": "A room needs at least one code."
+        },
+        {
+          "kind": "rowPattern",
+          "where": {
+            "id": "algorithmRoom"
+          },
+          "field": "value",
+          "pattern": "^[0-9]{6}$",
+          "message": "The code for the Algorithm Control Room must have exactly six digits."
         }
       ]
     },

@@ -359,6 +359,18 @@ function checkRule(rule, { project, file, lang, rows, manifest }, out) {
       }
       break;
     }
+    case 'rowPattern': {
+      const re = new RegExp(rule.pattern);
+      const conds = Object.entries(rule.where ?? {});
+      rows.forEach((r, i) => {
+        if (!conds.every(([k, want]) => get(r, k) === want)) return;
+        const v = get(r, rule.field);
+        if (!isEmpty(v) && !re.test(String(v))) {
+          out.push(err(`${where} #${i + 1}`, msg, sev));
+        }
+      });
+      break;
+    }
     default:
       break;
   }
