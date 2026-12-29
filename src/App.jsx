@@ -687,11 +687,34 @@ function FileEditor({ file, item, project, original, lang, langs, media, updateC
 
   const findOriginal = originalRowFinder(original, file, { lang, group: item.group });
 
+  const linkedLists = (file.fields ?? [])
+    .map((f) => f.source)
+    .filter((s) => s?.file && typeof s.path === 'string' && s.path.includes('.{index}'))
+    .map((s) => ({ file: s.file, listPath: s.path.split('.{index}')[0] }));
+
   const writeRows = (next) => {
     updateContent((content) => {
       if (grouped) content[file.id] = { ...content[file.id], [item.group]: next };
       else if (parallel) content[file.id] = next;
       else content[file.id] = { ...content[file.id], [lang]: next };
+      return content;
+    });
+  };
+
+  const deleteRow = (i) => {
+    const next = rows.filter((_, n) => n !== i);
+    updateContent((content) => {
+      if (grouped) content[file.id] = { ...content[file.id], [item.group]: next };
+      else if (parallel) content[file.id] = next;
+      else content[file.id] = { ...content[file.id], [lang]: next };
+      for (const { file: srcFile, listPath } of linkedLists) {
+        const trees = content[srcFile];
+        if (!trees || typeof trees !== 'object') continue;
+        for (const l of Object.keys(trees)) {
+          const list = get(trees[l], listPath);
+          if (Array.isArray(list) && i < list.length) list.splice(i, 1);
+        }
+      }
       return content;
     });
   };
@@ -708,7 +731,7 @@ function FileEditor({ file, item, project, original, lang, langs, media, updateC
         <article key={i} id={`entry-${i}`} className="row">
           <header>
             <strong>#{i + 1} {rowLabel(row, file, langs[0])}</strong>
-            <button className="danger" onClick={() => writeRows(rows.filter((_, n) => n !== i))}>delete</button>
+            <button className="danger" onClick={() => deleteRow(i)}>delete</button>
           </header>
           {(file.fields ?? []).map((f) => (
             <Field
@@ -725,7 +748,9 @@ function FileEditor({ file, item, project, original, lang, langs, media, updateC
           ))}
         </article>
       ))}
-      <button onClick={() => writeRows([...rows, blankRow(file)])}>{file.addLabel ?? 'Add entry'}</button>
+      {!linkedLists.length && (
+        <button onClick={() => writeRows([...rows, blankRow(file)])}>{file.addLabel ?? 'Add entry'}</button>
+      )}
     </div>
   );
 }
