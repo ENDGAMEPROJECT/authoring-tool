@@ -165,7 +165,6 @@ async function buildSimpleLocaleTemplate() {
     algorithmRoom: 'Algorithm Control Room — entered from the Data Report',
     adsCorridor: 'Ads Corridor — revealed under the posters',
     persuasion: 'Persuasion Lab — formed from the revealed letters',
-    final: 'Final code',
   };
   /* Two of these are NOT language-independent: each locale writes its own
      poster copy and circles its own letters, so the wall spells a different
