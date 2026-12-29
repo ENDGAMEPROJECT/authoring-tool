@@ -129,9 +129,14 @@ function solutionFor(puzzle, project) {
     // precisely so one solution can be verified server-side. The arrangement is
     // human, bot, bot, human, bot (IGLUE-project/ECHO src/pages/Admin/Admin.jsx).
     if (bots === 3 && humans === 2) return { value: '10010' };
+    /* The Escapp build does not read these numbers at all: its Admin page
+       picks three bots and two humans and lays them out human, bot, bot,
+       human, bot, so the answer "10010" can be graded server-side. Telling a
+       teacher to "read the sequence off a playthrough" was wrong advice —
+       there is no other sequence to read. */
     return {
       value: null,
-      warning: `The Escapp build pins the on-screen arrangement for 3 bots and 2 humans ("10010"). This room samples ${bots} and ${humans}, so read the sequence off a playthrough — or keep the default sampling.`,
+      warning: `The Escapp version of this room always shows 3 fake accounts and 2 real ones, in a fixed order, and ignores these numbers — this room asks for ${bots} and ${humans}. Set them back to 3 and 2, or publish this room to your own web space instead, where the numbers are used.`,
     };
   }
 
