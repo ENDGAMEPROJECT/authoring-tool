@@ -18,7 +18,7 @@ const HINT_STEPS =
 
 export default {
   startBlank:
-    'No puzzle codes, test answer key or media credits: you fill those in yourself. The game text dictionary (the story, districts, questions and hints) is still pre-filled from the original room, because the game can\'t run without those keys.',
+    'Only the room settings and the media credits are empty. The game text, the puzzle codes and the test answers start as in the original room, because the game can\'t run without them. You can change them all.',
 
   startHere: {
     title: 'Start here',

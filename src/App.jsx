@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { schema, files, fileById, isParallel, get, set, visibleFields, setActiveSchema, activeRoomId } from './lib/schema.js';
 import { emptyProject, saveProject, loadProject, download, withManifestDefaults, withMediaPaths } from './lib/project.js';
-import { loadTemplate, loadLocaleScaffold, hasTemplate } from './lib/template.js';
+import { loadTemplate, loadLocaleScaffold, withFixedRows, hasTemplate } from './lib/template.js';
 import { loadSchema, roomById } from './lib/rooms.js';
 import { seedLanguages, languagesNeedingSeed, languageName } from './lib/languages.js';
 import LanguagePicker from './components/LanguagePicker.jsx';
@@ -247,7 +247,7 @@ export default function App() {
             const p = emptyProject(ls);
             // Blank means no *content* — the interface still needs its strings.
             if (hasTemplate()) p.content.locales = await loadLocaleScaffold(ls);
-            open(p);
+            open(await withFixedRows(p));
           } finally { setBusy(null); }
         }}
         room={room}
@@ -255,7 +255,7 @@ export default function App() {
         onContinue={async (draft) => {
           setBusy('Opening your draft…');
           try {
-            const p = withMediaPaths(draft.project);
+            const p = await withFixedRows(withMediaPaths(draft.project));
             open(p, p._meta?.from === 'template' && hasTemplate() ? await loadTemplate() : null);
           } catch (e) { alert(e.message); }
           finally { setBusy(null); }
@@ -277,7 +277,7 @@ export default function App() {
         onOpen={async (file) => {
           setBusy('Opening…');
           try {
-            const p = withManifestDefaults(await loadProject(file));
+            const p = await withFixedRows(withManifestDefaults(await loadProject(file)));
             open(p, p._meta?.from === 'template' && hasTemplate() ? await loadTemplate() : null);
           }
           catch (e) { alert(e.message); }

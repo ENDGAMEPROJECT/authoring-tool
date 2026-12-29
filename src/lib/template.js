@@ -5,7 +5,7 @@
  * and vendored as JSON, so a new project starts as a fork of the real escape
  * room rather than as an empty shell. Loaded lazily — it is a few hundred KB.
  */
-import { schema, files, isParallel, pathFor, activeRoomId } from './schema.js';
+import { schema, files, get, isParallel, pathFor, activeRoomId } from './schema.js';
 import { loadTemplateFile, hasTemplateFor } from './rooms.js';
 import { defaultConfig } from './project.js';
 
@@ -67,6 +67,30 @@ export async function loadLocaleScaffold(languages) {
       : structuredClone(fallback);
   }
   return out;
+}
+
+/**
+ * Rows the game needs and the editor cannot add: Last Chance's door codes, and
+ * the answer key of its test questions. The texts that go with them come with
+ * the scaffold above, so a blank room starts with these rows too. Also repairs
+ * a blank room saved before this, which has none.
+ */
+const FIXED_ROWS = ['codes', 'testItems'];
+
+export async function withFixedRows(project) {
+  if (!hasTemplate()) return project;
+  for (const file of files) {
+    if (!FIXED_ROWS.includes(file.id) || project.content[file.id]?.length) continue;
+    let rows = await load(file.path, []);
+    // Never more answers than there are questions left in the game text.
+    for (const { source } of file.fields ?? []) {
+      if (!source?.path?.includes('.{index}')) continue;
+      const list = get(project.content[source.file]?.[project.manifest.defaultLanguage], source.path.split('.{index}')[0]);
+      rows = rows.slice(0, list?.length ?? 0);
+    }
+    project.content[file.id] = structuredClone(rows);
+  }
+  return project;
 }
 
 const defaultFor = (file) =>
