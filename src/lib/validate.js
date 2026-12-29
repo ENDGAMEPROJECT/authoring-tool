@@ -394,6 +394,32 @@ function checkRule(rule, { project, file, lang, rows, manifest }, out) {
       }
       break;
     }
+    case 'distinctValues': {
+      const paths = rule.paths ?? [];
+      if (!paths.length) break;
+      const place = treePlace(file, paths[0]);
+      for (const l of manifest.languages ?? []) {
+        const tree = project.content[file.id]?.[l];
+        if (!tree) continue;
+        const seen = new Set();
+        let dup = false;
+        for (const p of paths) {
+          const raw = get(tree, p);
+          if (typeof raw !== 'string') continue;
+          const norm = raw.replace(/\s+/g, '').toLowerCase();
+          if (!norm) continue;
+          if (seen.has(norm)) { dup = true; break; }
+          seen.add(norm);
+        }
+        if (dup) {
+          out.push({
+            ...err(`${place.label} (${l})`, msg, sev),
+            target: place.target,
+          });
+        }
+      }
+      break;
+    }
     default:
       break;
   }

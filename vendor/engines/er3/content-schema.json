@@ -204,6 +204,15 @@
             "sub"
           ],
           "message": "The code letter must be one letter that is in the text of the poster."
+        },
+        {
+          "kind": "distinctValues",
+          "paths": [
+            "rooms.influencer.labels.paid",
+            "rooms.influencer.labels.gifted",
+            "rooms.influencer.labels.collab"
+          ],
+          "message": "The three labels must be different words."
         }
       ]
     },
