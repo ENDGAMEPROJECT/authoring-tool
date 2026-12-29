@@ -68,6 +68,7 @@ export function applyCopy(roomId, schema) {
     screens: copy.screens ?? {},
     keyLabels: copy.keyLabels ?? {},
     startHere: copy.startHere ?? null,
+    startBlank: copy.startBlank ?? null,
   };
   return s;
 }

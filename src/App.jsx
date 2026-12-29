@@ -590,8 +590,8 @@ function Start({ onNew, onTemplate, onOpen, onContinue, busy, theme, onToggleThe
         <div>
           <h2>Start blank</h2>
           <p>
-            No accounts, posts or puzzles: you write everything yourself. The game's buttons
-            and screen text are included, because the game can't run without them.
+            {schema.teacherCopy?.startBlank
+              ?? 'Empty content files: you write everything yourself. The game\'s buttons and screen text are included, because the game can\'t run without them.'}
           </p>
           <p className="field-name">Languages</p>
           <LanguagePicker value={langs} offered={room.languages} onChange={setLangs} />

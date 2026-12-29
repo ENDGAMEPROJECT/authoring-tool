@@ -27,6 +27,9 @@
 const WARNING_SIGN = (title, help) => ({ label: `Warning sign: ${title}`, help });
 
 export default {
+  startBlank:
+    'No accounts, posts, phrases, cases, statements or hints: you write the challenge content yourself. The game\'s buttons, screen text and message templates are included, because the game can\'t run without them.',
+
   /* The first page a teacher sees: the order to work in. `go` lists the
      sidebar entries a step covers (for its "changed" dot); `links` are the
      buttons, as [label, sidebar entry]. */

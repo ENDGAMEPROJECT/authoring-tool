@@ -17,6 +17,9 @@ const HINT_STEPS =
   'Hints for this part, step by step. In each step, "Prompts" are the questions players can pick and "Items" are the hints they open, in the same order: prompt #1 opens item #1. "Context" is the short line at the top.';
 
 export default {
+  startBlank:
+    'No puzzle codes, test answer key or media credits: you fill those in yourself. The game text dictionary (the story, districts, questions and hints) is still pre-filled from the original room, because the game can\'t run without those keys.',
+
   startHere: {
     title: 'Start here',
     intro:
