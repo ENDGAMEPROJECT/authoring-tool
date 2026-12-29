@@ -283,11 +283,13 @@ for (const lang of LANGS) {
       id: `${base}-${n}`,
       username: p.username,
       // Shown on the post itself, and it does not always match the account:
-      // 27 Spanish posts and 5 Finnish ones carry a different display name,
-      // and 6 Finnish posts a different avatar.
+      // 27 Spanish posts and 5 Finnish ones carry a different display name.
       firstName: pick(p.firstName) ?? '',
       lastName: pick(p.lastName) ?? '',
-      avatarURL: noteMedia(mediaUrl(p.avatarURL), `post author ${p.username}`),
+      // Left empty when it is the account's own picture: the game then shows
+      // that one, and the posts follow when a teacher changes it.
+      avatarURL: accounts[lang].some((a) => a.username === p.username && a.avatarURL === mediaUrl(p.avatarURL))
+        ? '' : noteMedia(mediaUrl(p.avatarURL), `post author ${p.username}`),
       content: pick(p.content) ?? '',
       type: p.type ?? 'image',
       mediaUrl: noteMedia(mediaUrl(p.mediaUrl), `post by ${p.username}`),

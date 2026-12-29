@@ -305,7 +305,7 @@ export default {
         username: { label: 'Posted by', help: 'The username of the account that posted it, exactly as on the Accounts page.' },
         firstName: { label: 'Display name', help: 'The name shown on the post. Usually the same as the account\'s.' },
         lastName: { label: 'Display name, second part' },
-        avatarURL: { label: 'Picture on the post', help: 'Usually the account\'s profile picture.' },
+        avatarURL: { label: 'Picture on the post', help: 'Leave it empty to show the account\'s profile picture.' },
         content: { label: 'Post text' },
         mediaUrl: { label: 'Image in the post', help: 'Optional.' },
         createdAt: { label: 'Posted on' },
