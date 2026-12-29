@@ -1,6 +1,6 @@
 import React from 'react';
 import { rooms, hasSchema, hasTemplateFor, hasEngine } from '../lib/rooms.js';
-import { EndgameLogo, EuCofunded } from './Brand.jsx';
+import { EndgameLogo, EuCofunded, BetaTag } from './Brand.jsx';
 
 /**
  * Which escape room are we authoring? Everything downstream — the schema, the
@@ -47,7 +47,7 @@ export default function RoomPicker({ theme, onToggleTheme, onPick, busy }) {
                 </span>
               )}
               <span className="room-eyebrow">{room.subtitle}</span>
-              <strong className="room-name">{room.name}</strong>
+              <strong className="room-name">{room.name} <BetaTag /></strong>
               <span className="room-desc">{room.description}</span>
               <span className="room-facts">
                 {room.languages.join(' · ')} · {room.timerMinutes} min
