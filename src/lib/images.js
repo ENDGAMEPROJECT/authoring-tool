@@ -54,5 +54,9 @@ export function safeName(name, forceExt) {
   return `${slug}.${forceExt}`;
 }
 
+/** Strip the leading `media/` folder when looking up a bundled image in `project.media`. */
+export const mediaKey = (value) =>
+  typeof value === 'string' && value.startsWith('media/') ? value.slice('media/'.length) : value;
+
 export const formatBytes = (n) =>
   n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`;

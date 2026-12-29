@@ -7,6 +7,7 @@
  * cannot be completed.
  */
 import { schema, files, fileById, get, isParallel, visibleFields, isRequired } from './schema.js';
+import { mediaKey } from './images.js';
 
 const err = (where, message, severity = 'error') => ({ where, message, severity });
 const warn = (where, message) => err(where, message, 'warning');
@@ -364,19 +365,31 @@ export function validate(project) {
   // Bundled media must be present. An absolute URL is inherited from the
   // published original room, which is valid but worth surfacing once.
   const inherited = new Set();
+  const checkImage = (v, where) => {
+    if (!v) return;
+    if (/^https?:\/\//.test(v)) { inherited.add(v); return; }
+    if (!project.media?.[mediaKey(v)]) {
+      out.push(err(where, `Image "${v}" is referenced but not in the project.`));
+    }
+  };
+  for (const f of (schema.manifest?.fields ?? []).filter((x) => x.type === 'image')) {
+    checkImage(get(manifest, f.name), 'Room settings');
+  }
   for (const file of files) {
     if (file.shape === 'tree') continue;
-    for (const f of (file.fields ?? []).filter((x) => x.type === 'image')) {
-      for (const { label, rows } of rowSets(project, file, langs)) {
-        rows.forEach((row, i) => {
-          const v = get(row, f.name);
-          if (!v) return;
-          if (/^https?:\/\//.test(v)) { inherited.add(v); return; }
-          if (!project.media?.[v]) {
-            out.push(err(`${label} #${i + 1}`, `Image "${v}" is referenced but not in the project.`));
+    for (const { label, rows } of rowSets(project, file, langs)) {
+      rows.forEach((row, i) => {
+        for (const f of file.fields ?? []) {
+          if (f.type === 'image') checkImage(get(row, f.name), `${label} #${i + 1}`);
+          else if (f.type === 'list') {
+            const imgFields = (f.itemFields ?? []).filter((x) => x.type === 'image');
+            if (!imgFields.length) continue;
+            for (const item of get(row, f.name) ?? []) {
+              for (const sub of imgFields) checkImage(get(item, sub.name), `${label} #${i + 1}`);
+            }
           }
-        });
-      }
+        }
+      });
     }
   }
   if (inherited.size) {

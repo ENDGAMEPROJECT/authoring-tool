@@ -34,6 +34,49 @@ export function withManifestDefaults(project) {
   return project;
 }
 
+/**
+ * Upgrade projects saved before uploaded images carried the `media/` prefix:
+ * any image field whose plain filename exists in `project.media` gets `media/`
+ * prepended so the game can load it.
+ */
+export function withMediaPaths(project) {
+  const media = project?.media;
+  if (!media || !Object.keys(media).length) return project;
+
+  const fix = (obj, fields) => {
+    if (!obj || !fields) return;
+    for (const f of fields) {
+      if (f.type === 'image' || f.type === 'imageRef') {
+        const v = get(obj, f.name);
+        if (typeof v === 'string' && v && !v.startsWith('media/') && !/^https?:\/\//.test(v)
+          && Object.hasOwn(media, v)) {
+          set(obj, f.name, `media/${v}`);
+        }
+      } else if (f.type === 'list') {
+        const items = get(obj, f.name);
+        if (Array.isArray(items)) {
+          for (const item of items) fix(item, f.itemFields);
+        }
+      }
+    }
+  };
+
+  fix(project.manifest, schema.manifest?.fields);
+  for (const file of files) {
+    if (file.shape === 'tree') continue;
+    const data = project.content?.[file.id];
+    if (!data) continue;
+    if (file.shape === 'groupedArray' || !isParallel(file)) {
+      for (const rows of Object.values(data)) {
+        if (Array.isArray(rows)) for (const row of rows) fix(row, file.fields);
+      }
+    } else if (Array.isArray(data)) {
+      for (const row of data) fix(row, file.fields);
+    }
+  }
+  return project;
+}
+
 export function emptyProject(languages = ['en']) {
   const manifest = {};
   for (const f of schema.manifest.fields) {
@@ -153,14 +196,14 @@ export async function loadProject(fileOrBlob) {
     ? JSON.parse(await configEntry.async('string'))
     : { platform: 'standalone', router: 'history' };
 
-  return {
+  return withMediaPaths({
     roomType: meta.roomType ?? activeRoomId,
     manifest,
     content,
     media,
     config,
     _meta: { ...meta, schemaMismatch: meta.schemaVersion && meta.schemaVersion !== schema.schemaVersion ? meta.schemaVersion : null },
-  };
+  });
 }
 
 export function download(blob, filename) {

@@ -2,7 +2,7 @@ import React from 'react';
 import { get, set, isRequired, activeRoomId } from '../lib/schema.js';
 import { roomById } from '../lib/rooms.js';
 import { languageName } from '../lib/languages.js';
-import { processImage, formatBytes } from '../lib/images.js';
+import { processImage, formatBytes, mediaKey } from '../lib/images.js';
 import LanguagePicker from './LanguagePicker.jsx';
 
 /**
@@ -437,7 +437,7 @@ function ListField({ field, value, media, onChange }) {
 function Thumb({ value, media, profile, onBroken }) {
   const [broken, setBroken] = React.useState(false);
   const isUrl = typeof value === 'string' && /^https?:\/\//.test(value);
-  const blob = value && !isUrl ? media?.get(value) : null;
+  const blob = value && !isUrl ? media?.get(mediaKey(value)) : null;
 
   const objectUrl = React.useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob]);
   React.useEffect(() => () => objectUrl && URL.revokeObjectURL(objectUrl), [objectUrl]);
@@ -459,7 +459,7 @@ function Thumb({ value, media, profile, onBroken }) {
 /** Where an image currently comes from: the project, or the published room. */
 function Origin({ value, media }) {
   const isUrl = typeof value === 'string' && /^https?:\/\//.test(value);
-  const blob = value && !isUrl ? media?.get(value) : null;
+  const blob = value && !isUrl ? media?.get(mediaKey(value)) : null;
   if (!value) return null;
   return (
     <p className="image-origin">
@@ -486,7 +486,7 @@ function ImageField({ field, value, media, onChange }) {
       const out = await processImage(file, field.profile ?? 'post');
       media.put(out.name, out.blob);
       setNote(`${formatBytes(out.originalBytes)} → ${formatBytes(out.bytes)} · ${out.width}×${out.height} webp`);
-      onChange(out.name);
+      onChange(`media/${out.name}`);
     } finally {
       setBusy(false);
     }

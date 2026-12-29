@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { schema, files, fileById, isParallel, get, set, visibleFields, setActiveSchema, activeRoomId } from './lib/schema.js';
-import { emptyProject, saveProject, loadProject, download, withManifestDefaults } from './lib/project.js';
+import { emptyProject, saveProject, loadProject, download, withManifestDefaults, withMediaPaths } from './lib/project.js';
 import { loadTemplate, loadLocaleScaffold, hasTemplate } from './lib/template.js';
 import { loadSchema, roomById } from './lib/rooms.js';
 import { seedLanguages, languagesNeedingSeed, languageName } from './lib/languages.js';
@@ -238,7 +238,7 @@ export default function App() {
         onContinue={async (draft) => {
           setBusy('Opening your draft…');
           try {
-            const p = draft.project;
+            const p = withMediaPaths(draft.project);
             open(p, p._meta?.from === 'template' && hasTemplate() ? await loadTemplate() : null);
           } catch (e) { alert(e.message); }
           finally { setBusy(null); }
