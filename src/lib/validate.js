@@ -511,6 +511,7 @@ export function validate(project, original = null) {
   // Manifest fields and manifest-level rules, then deployment config.
   checkManifestFields(manifest, langs, out);
   for (const rule of schemaRules()) checkRule(rule, { project, file: null, rows: [], manifest }, out);
+  if (original) checkPlaceholders(project, original, langs, out);
 
   if (project.config?.platform === 'escapp') {
     for (const s of escappSolutions(project)) {
@@ -600,6 +601,90 @@ function checkEmptyTreeTexts(project, original, file, langs, out) {
           target: place.target,
         });
       }
+    }
+  }
+}
+
+const PLACEHOLDER_RE = /\{\{([\p{L}\p{N}_.-]+)\}\}|\{([\p{L}\p{N}_.-]+)(?::[^{}|]*\|[^{}|]*)?\}/gu;
+
+function extractPlaceholders(text) {
+  if (typeof text !== 'string' || !text.includes('{')) return [];
+  const found = [];
+  for (const m of text.matchAll(PLACEHOLDER_RE)) {
+    found.push(m[1] ? `{{${m[1]}}}` : `{${m[2]}}`);
+  }
+  return found;
+}
+
+function collectPlaceholders(node, out = new Set()) {
+  if (typeof node === 'string') {
+    for (const tok of extractPlaceholders(node)) out.add(tok);
+  } else if (node && typeof node === 'object') {
+    for (const v of Object.values(node)) collectPlaceholders(v, out);
+  }
+  return out;
+}
+
+function checkPlaceholders(project, original, langs, out) {
+  const known = collectPlaceholders(original.content);
+  collectPlaceholders(original.manifest, known);
+  if ((schema.manifest?.fields ?? []).some((f) => f.name === 'credentials.username')) {
+    known.add('{{credentials.username}}');
+    known.add('{{credentials.password}}');
+  }
+  if (files.some((f) => f.id === 'codes')) {
+    known.add('{door_code}');
+    known.add('{ads_code}');
+    known.add('{persuasion_code}');
+  }
+
+  const checkString = (text, where, label, target) => {
+    const unknown = [...new Set(extractPlaceholders(text).filter((tok) => !known.has(tok)))];
+    for (const tok of unknown) {
+      out.push({
+        ...err(where, `${label} uses an unknown placeholder ${tok}.`),
+        ...(target ? { target } : {}),
+      });
+    }
+  };
+
+  for (const file of files) {
+    if (file.shape === 'tree') {
+      for (const l of langs) {
+        const tree = project.content[file.id]?.[l];
+        if (!tree) continue;
+        for (const [path, val] of allTextEntries(tree)) {
+          const place = treePlace(file, path);
+          checkString(val, `${place.label} (${l})`, `"${path}"`, place.target);
+        }
+      }
+      continue;
+    }
+
+    for (const { label, rows } of rowSets(project, file, langs)) {
+      rows.forEach((row, i) => {
+        const where = `${label} #${i + 1}`;
+        for (const f of file.fields ?? []) {
+          const v = get(row, f.name);
+          const name = f.label ?? f.name;
+          if (f.localized && v && typeof v === 'object') {
+            for (const l of langs) {
+              checkString(v[l], where, `"${name}" (${l})`);
+            }
+          } else if (f.type === 'list' && Array.isArray(v)) {
+            v.forEach((item, j) => {
+              for (const sub of f.itemFields ?? []) {
+                const sv = get(item, sub.name);
+                if (typeof sv === 'string') {
+                  checkString(sv, where, `"${name}" #${j + 1} "${sub.label ?? sub.name}"`);
+                }
+              }
+            });
+          } else if (typeof v === 'string') {
+            checkString(v, where, `"${name}"`);
+          }
+        }
+      });
     }
   }
 }
