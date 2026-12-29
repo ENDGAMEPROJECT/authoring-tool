@@ -268,12 +268,13 @@ Not a website: it will not work if you unzip it onto a web server.
 HOW TO IMPORT
   In Escapp: Escape rooms -> Import, and choose this ZIP.
 
-  The room arrives as a draft with its ${solutions.length} puzzles, their
-  solutions and their hints already configured, and the app attached
-  as a web app asset. No manual puzzle creation.
+  The room arrives as a draft with its ${solutions.length} puzzles and
+  their solutions already configured, and the app attached as a web app
+  asset. No manual puzzle creation. Hints live inside the game itself
+  (in its own Hints panel), so no separate hints are configured in Escapp.
 
 WHAT IS INSIDE
-  escape-room.json            the room, its puzzles, hints and assets
+  escape-room.json            the room, its puzzles and assets
   assets/1/${fileId}/
                               the app, index.html at its root
 
