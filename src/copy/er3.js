@@ -109,7 +109,7 @@ export default {
     'locales@rooms.persuasion': districtIntro('District 4: a gallery of glossy ads, each using one persuasion trick. Players name the trick by framing the poster, and revealed letters spell the lab\'s code (see Puzzle codes).'),
     'locales@hints.room.persuasion': HINT_STEPS,
     codes:
-      'The codes players type to open locked places. Two of them are spelled by letters on posters, so they are different in each language (SAVE in English, CEBO in Spanish, and so on). For those, change the poster letters on the district\'s Room text page; the code here only shows the default language\'s version.',
+      'The codes players type to open locked places. Only the Algorithm Control Room code is edited here (exactly six digits). The other two are spelled by the circled letters on the posters, so each language\'s word is shown here for reference — change the poster letters on that district\'s Room text page to change them.',
     'locales@end': districtIntro('What players read when they convince the friend in time, or when the countdown reaches zero.'),
     'locales@escapeRoomEnd': 'The last screen, after the room is over.',
     'locales@survey': 'The feedback questions players answer after playing.',
@@ -240,7 +240,7 @@ export default {
         label: { label: 'Which puzzle', help: 'Which locked place this code opens.' },
         value: {
           label: 'The code',
-          help: 'What players type in. For a code that changes with the language, this is only the default language\'s version.',
+          help: 'What players type into the keypad. Must be exactly six digits.',
         },
         perLanguage: {
           label: 'Spelled out by',

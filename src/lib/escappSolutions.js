@@ -18,6 +18,28 @@ export function escappSolutions(project) {
 }
 
 /**
+ * The word spelled out by poster letters for each language of `project`,
+ * using `letterOrder` from `schema.escappPuzzles` when declared.
+ */
+export function spelledWordsFor(perLanguagePath, project) {
+  const puzzle = (schema.escappPuzzles?.puzzles ?? []).find(
+    (p) => p.derivation === 'letterAlternation'
+      && String(p.derivedFrom ?? '').startsWith(`locales:${perLanguagePath}.`)
+  );
+  const field = puzzle ? String(puzzle.derivedFrom).split('.').pop() : 'letter';
+  const parts = String(perLanguagePath ?? '').split('.').filter(Boolean);
+  const langs = project.manifest?.languages ?? [];
+  const out = {};
+  for (const lang of langs) {
+    const list = at(project.content?.locales?.[lang], parts);
+    if (!Array.isArray(list) || !list.length) { out[lang] = ''; continue; }
+    const order = puzzle?.letterOrder ?? list.map((_, i) => i);
+    out[lang] = order.map((i) => list[i]?.[field] ?? '').join('').toUpperCase();
+  }
+  return out;
+}
+
+/**
  * Only the puzzles this room actually has, renumbered from 1.
  *
  * Escapp identifies a puzzle by its POSITION — the app POSTs to

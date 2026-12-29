@@ -19,6 +19,7 @@ import { isChanged, originalRowFinder, originalText } from './lib/original.js';
 import { saveDraft, loadDraft, discardDraft, whenSaved } from './lib/drafts.js';
 import { openPreview, updatePreviewContent, previewProblem } from './lib/preview.js';
 import { uniqueMediaName } from './lib/images.js';
+import { spelledWordsFor } from './lib/escappSolutions.js';
 
 /** The "how this works" box at the top of a sidebar page, when the room has one. */
 function Intro({ itemKey }) {
@@ -719,6 +720,8 @@ function FileEditor({ file, item, project, original, lang, langs, media, updateC
     });
   };
 
+  const isCodes = file.id === 'codes';
+
   return (
     <div className="rows">
       <p className="note">
@@ -727,28 +730,51 @@ function FileEditor({ file, item, project, original, lang, langs, media, updateC
           : `Each language has its own list, and they can be different lengths. You are editing ${languageName(lang)} — choose another language at the top of the page.`}
         {file.help ? ` ${file.help}` : ''}
       </p>
-      {rows.map((row, i) => (
-        <article key={i} id={`entry-${i}`} className="row">
-          <header>
-            <strong>#{i + 1} {rowLabel(row, file, langs[0])}</strong>
-            <button className="danger" onClick={() => deleteRow(i)}>delete</button>
-          </header>
-          {(file.fields ?? []).map((f) => (
-            <Field
-              key={f.name}
-              field={f}
-              row={row}
-              original={findOriginal(row)}
-              langs={langs}
-              lang={lang}
-              media={media}
-              ctx={makeCtx(i)}
-              onChange={(next) => writeRows(rows.map((r, n) => (n === i ? next : r)))}
-            />
-          ))}
-        </article>
-      ))}
-      {!linkedLists.length && (
+      {rows.map((row, i) => {
+        if (isCodes && row.id === 'final') return null;
+        return (
+          <article key={i} id={`entry-${i}`} className="row">
+            <header>
+              <strong>{isCodes ? (row.label || row.id) : `#${i + 1} ${rowLabel(row, file, langs[0])}`}</strong>
+              {!isCodes && <button className="danger" onClick={() => deleteRow(i)}>delete</button>}
+            </header>
+            {isCodes && row.perLanguage ? (() => {
+              const words = spelledWordsFor(row.perLanguage, project);
+              return (
+                <div className="field">
+                  <label>Spelled out by poster letters</label>
+                  <div className="localized">
+                    {langs.map((l) => (
+                      <div key={l} className="localized-row">
+                        <span className="lang-tag">{l}</span>
+                        <code>{words[l] || '—'}</code>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="help">
+                    Each language spells its own code from the letters on the posters. Edit those letters on the district's Room text page to change this code.
+                  </p>
+                </div>
+              );
+            })() : (file.fields ?? [])
+              .filter((f) => !(isCodes && f.name !== 'value'))
+              .map((f) => (
+                <Field
+                  key={f.name}
+                  field={f}
+                  row={row}
+                  original={findOriginal(row)}
+                  langs={langs}
+                  lang={lang}
+                  media={media}
+                  ctx={makeCtx(i)}
+                  onChange={(next) => writeRows(rows.map((r, n) => (n === i ? next : r)))}
+                />
+              ))}
+          </article>
+        );
+      })}
+      {!isCodes && !linkedLists.length && (
         <button onClick={() => writeRows([...rows, blankRow(file)])}>{file.addLabel ?? 'Add entry'}</button>
       )}
     </div>
