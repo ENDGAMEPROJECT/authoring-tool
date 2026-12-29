@@ -184,7 +184,7 @@ export default {
       },
       'sampling.cases': {
         label: 'Cases per game (challenge 3)',
-        help: 'Not used yet: the current game always shows 3 cases.',
+        help: 'How many cases players get. Keep 3 for Escapp, because the Escapp version always shows 3.',
         advanced: true,
       },
       'video.intro1': { label: 'Intro video, part 1', help: 'A link to an mp4 file, or a YouTube or Vimeo page, in each language.' },

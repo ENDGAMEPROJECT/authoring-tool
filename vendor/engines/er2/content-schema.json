@@ -130,7 +130,7 @@
         "required": true,
         "default": 3,
         "min": 1,
-        "help": "How many challenge-3 cases are shown, sampled from the pool. The engine hardcodes 3."
+        "help": "How many challenge-3 cases are shown, sampled from the pool."
       },
       {
         "name": "video.intro1",
