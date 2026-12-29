@@ -33,9 +33,9 @@ export default {
       },
       {
         title: 'Set up the story',
-        text: 'The welcome screen, the friend\'s deal and the mission players read before the clock starts.',
-        go: ['locales@welcome', 'locales@intro', 'locales@names'],
-        links: [['Welcome screen', 'locales@welcome'], ['Intro & portal', 'locales@intro'], ['Character names', 'locales@names']],
+        text: 'The welcome screen and the names of the two characters.',
+        go: ['locales@welcome', 'locales@names'],
+        links: [['Welcome screen', 'locales@welcome'], ['Character names', 'locales@names']],
       },
       {
         title: 'Pre-test and post-test',
@@ -91,7 +91,6 @@ export default {
     'locales@welcome': 'The first screen: players choose an alias, enter their age, pick a language and choose a character, Mia or Max.',
     'locales@names':
       'The two characters\' names. Some languages, like Finnish and Serbian, change a name\'s ending depending on its role in the sentence, so each name has a form for each case. In English and Spanish they are all the same. The game picks the right form wherever the text mentions a character.',
-    'locales@intro': districtIntro('The story set-up players read before the clock starts: the friend\'s too-good-to-be-true deal, and the mission.'),
     'locales@map': 'The map players use to travel between districts.',
     'locales@items': districtIntro('The tools players collect in their bag, with a name and a short description for each.'),
     locales:
