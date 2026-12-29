@@ -262,8 +262,8 @@ ${about}`;
   }
 
   const routerPara = hasRouter ? `
-  If your host cannot rewrite unknown paths to index.html, set
-  "router": "hash" in config.json (needed for Moodle and USB delivery).` : '';
+  If your web server cannot rewrite unknown paths to index.html, set
+  "router": "hash" in config.json (needed for Moodle and plain static web servers).` : '';
 
   return `${localised(project.manifest.title, project.manifest.defaultLanguage)}
 A self-hosted escape room — PUT THESE FILES ON A WEB SERVER.
@@ -271,7 +271,8 @@ Not for Escapp: importing this file there fails, because an Escapp room
 needs an escape-room.json that only the Escapp export produces.
 
 HOW TO HOST
-  Unzip anywhere a static web server can reach and open index.html.
+  Unzip onto a static web server and open it through its web address.
+  The files need a web server; opening index.html directly from a disk will not work.
   Paths are relative, so a subdirectory works without reconfiguration.${routerPara}
 
 LEARNING ANALYTICS

@@ -19,9 +19,10 @@ export default function PlatformGuide({ platform, room }) {
           {platform !== 'escapp' && <span className="mode-tag">in use</span>}
         </header>
         <p>
-          You get a folder of files. Put it on any web space that can serve a page —
-          a school server, a university web host, Moodle, GitHub Pages, even a USB
-          stick — and share the link. Nothing else to install.
+          You get a folder of files. Put it on a web server — a school server, a
+          university web host, Moodle or GitHub Pages — and share the link. The
+          files need a web server and will not start if opened straight from a
+          disk. Nothing else to install.
         </p>
         <dl>
           <dt>Who can play</dt>

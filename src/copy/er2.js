@@ -219,9 +219,9 @@ export default {
         techName: 'router',
         optionLabels: {
           history: 'A normal website (most web hosts, GitHub Pages)',
-          hash: 'Moodle, a plain file server or a USB stick',
+          hash: 'Moodle or a web server without path rewriting',
         },
-        help: 'Not sure? Choose Moodle / file server: it works everywhere.',
+        help: 'Not sure? Choose Moodle / web server without path rewriting: it works on any web server.',
       },
       'xapi.endpoint': {
         label: 'Learning-analytics server address',
