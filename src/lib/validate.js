@@ -8,6 +8,7 @@
  */
 import { schema, files, fileById, get, isParallel, visibleFields, isRequired } from './schema.js';
 import { mediaKey } from './images.js';
+import { escappSolutions } from './escappSolutions.js';
 
 const err = (where, message, severity = 'error') => ({ where, message, severity });
 const warn = (where, message) => err(where, message, 'warning');
@@ -510,6 +511,14 @@ export function validate(project, original = null) {
   // Manifest fields and manifest-level rules, then deployment config.
   checkManifestFields(manifest, langs, out);
   for (const rule of schemaRules()) checkRule(rule, { project, file: null, rows: [], manifest }, out);
+
+  if (project.config?.platform === 'escapp') {
+    for (const s of escappSolutions(project)) {
+      if (s.value == null) {
+        out.push(err('Deployment', s.warning || `No Escapp answer could be worked out for "${s.title}".`));
+      }
+    }
+  }
 
   // Bundled media must be present. An absolute URL is inherited from the
   // published original room, which is valid but worth surfacing once.
