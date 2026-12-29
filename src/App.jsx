@@ -140,6 +140,7 @@ export default function App() {
   const open = (p, startedFrom = null) => {
     openedAs.current = p;
     setSaveState(null);
+    setSeeded(null);
     setProject(p);
     setOriginal(startedFrom);
     setLang(p.manifest.languages?.[0] ?? 'en');
@@ -197,6 +198,7 @@ export default function App() {
     setProject(null);
     setOriginal(null);
     setIssues(null);
+    setSeeded(null);
     setRoom(null);
   };
 
