@@ -417,6 +417,7 @@ export default function App() {
           {item?.panel === 'start' && <StartHere
             guide={schema.teacherCopy.startHere}
             changed={changed}
+            visible={new Set(NAV.flatMap((g) => g.items).map(keyOf))}
             onGo={(k) => setSelected(k)}
           />}
 
@@ -966,13 +967,14 @@ const listOf = (items) => (items.length < 2 ? items.join('') : `${items.slice(0,
  * The first page of a room: the order to work in, each step a button to its
  * page, with the same "changed" dot the sidebar shows.
  */
-function StartHere({ guide, changed, onGo }) {
+function StartHere({ guide, changed, visible, onGo }) {
   return (
     <div className="start-here">
       {guide.intro && <div className="intro"><p>{guide.intro}</p></div>}
       <ol className="steps">
         {guide.steps.map((step, i) => {
           const done = (step.go ?? []).some((k) => changed.has(k));
+          const links = (step.links ?? []).filter(([, key]) => !visible || visible.has(key));
           return (
             <li key={i} className="step">
               <span className="step-num" aria-hidden="true">{i + 1}</span>
@@ -983,7 +985,7 @@ function StartHere({ guide, changed, onGo }) {
                 </h3>
                 <p>{step.text}</p>
                 <div className="step-links">
-                  {(step.links ?? []).map(([label, key]) => (
+                  {links.map(([label, key]) => (
                     <button key={key} onClick={() => onGo(key)}>{label} →</button>
                   ))}
                 </div>
