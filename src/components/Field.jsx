@@ -193,14 +193,7 @@ function Control({ field, value, media, onChange, ctx, row }) {
       );
 
     case 'stringList':
-      return (
-        <input
-          type="text"
-          placeholder="comma separated"
-          value={Array.isArray(value) ? value.join(', ') : ''}
-          onChange={(e) => onChange(e.target.value.split(',').map((s) => s.trim()).filter(Boolean))}
-        />
-      );
+      return <StringListField value={value} onChange={onChange} />;
 
     case 'languageRef':
       return (
@@ -306,6 +299,53 @@ function LongText({ value, onChange }) {
       onChange={(e) => {
         setText(e.target.value);
         onChange(html ? toParagraphs(e.target.value) : e.target.value);
+      }}
+    />
+  );
+}
+
+const parseStringList = (text) => text.split(',').map((s) => s.trim()).filter(Boolean);
+const formatStringList = (list) => (Array.isArray(list) ? list.join(', ') : '');
+
+/**
+ * Comma-separated word list (e.g. Wrong options). Keeps raw typed text locally
+ * so trailing commas and spaces aren't eaten while typing, while keeping the
+ * parsed list up to date and syncing on blur or outside changes (like reset).
+ */
+function StringListField({ value, onChange }) {
+  const [text, setText] = React.useState(() => formatStringList(value));
+  const lastCommitted = React.useRef(JSON.stringify(Array.isArray(value) ? value : []));
+
+  React.useEffect(() => {
+    const incoming = JSON.stringify(Array.isArray(value) ? value : []);
+    if (incoming !== lastCommitted.current) {
+      lastCommitted.current = incoming;
+      setText(formatStringList(value));
+    }
+  }, [value]);
+
+  const commit = (raw) => {
+    const parsed = parseStringList(raw);
+    const serialized = JSON.stringify(parsed);
+    if (serialized !== lastCommitted.current) {
+      lastCommitted.current = serialized;
+      onChange(parsed);
+    }
+  };
+
+  return (
+    <input
+      type="text"
+      placeholder="comma separated"
+      value={text}
+      onChange={(e) => {
+        const next = e.target.value;
+        setText(next);
+        commit(next);
+      }}
+      onBlur={() => {
+        commit(text);
+        setText(formatStringList(parseStringList(text)));
       }}
     />
   );
