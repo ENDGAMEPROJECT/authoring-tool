@@ -1,29 +1,29 @@
 {
-  "syncedAt": "2026-12-29T13:18:46.304Z",
+  "syncedAt": "2026-12-29T23:04:49.820Z",
   "source": "ENDGAMEPROJECT/lastchance@main",
   "repo": "ENDGAMEPROJECT/lastchance",
   "ref": "main",
   "engineRef": "release:engine-0.1.0.zip",
   "escappRepo": "ENDGAMEPROJECT/lastchance-escapp",
   "escappEngineRef": "release:engine-0.1.0.zip",
-  "commit": "0c509fda3820",
+  "commit": "323a539f03c6",
   "engineBakedBase": null,
   "files": {
     "src/i18n/locales/en.js": {
       "role": "locales shape (generated from the translation Sheet)",
-      "sha": "e1d6542f7e175a2baa16ecad1a6e852d89147775"
+      "sha": "d50dee3dc95c4e1a80f05f0a269f24f7a28b06db"
     },
     "src/i18n/locales/es.js": {
       "role": "locales shape",
-      "sha": "3884e8a728c58354f747ad31e1efdafb24bd2662"
+      "sha": "3270c8751a86ad31b6142d6b51d04caa7ba2cc77"
     },
     "src/i18n/locales/fi.js": {
       "role": "locales shape",
-      "sha": "23d21f6242da9c1c37abd8ba98a05fb8618b5e16"
+      "sha": "eab7ed978b5a1191916c0e5e93088cef36f08ca1"
     },
     "src/i18n/locales/sr.js": {
       "role": "locales shape",
-      "sha": "e16c24d8ff5b6cf08238ad7026331ee50a7e0131"
+      "sha": "8358d67df5f2dd49d46ad12462b8ca09022ab973"
     },
     "src/i18n/locales/characters.js": {
       "role": "per-language character names",
@@ -35,7 +35,7 @@
     },
     "src/game/gameData.js": {
       "role": "the puzzle codes -> codes.json",
-      "sha": "b768c4315442bf8028497b7fb7531b1d7827c4f7"
+      "sha": "a5d64701fc30de23ca18130b71b2f28fd2abcc75"
     },
     "src/game/testItems.js": {
       "role": "the pre/post-test answer key -> test-items.json",
@@ -87,7 +87,7 @@
     },
     "content/schema.json": {
       "role": "THE content contract",
-      "sha": "2b47afc365f445a2f3912737e182ba18706dee83"
+      "sha": "0f9c06bf98d29e17f0107c37c7da10a84ee26cf4"
     }
   }
 }

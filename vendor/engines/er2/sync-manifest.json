@@ -1,25 +1,25 @@
 {
-  "syncedAt": "2026-12-29T13:18:34.468Z",
+  "syncedAt": "2026-12-29T23:04:39.535Z",
   "source": "ENDGAMEPROJECT/ECHO@main",
   "repo": "ENDGAMEPROJECT/ECHO",
   "ref": "main",
   "engineRef": "release:engine-0.1.0.zip",
   "escappRepo": "IGLUE-project/ECHO",
   "escappEngineRef": "release:engine-0.1.0.zip",
-  "commit": "4a04e8f7f041",
+  "commit": "014f0a9caafa",
   "engineBakedBase": null,
   "files": {
     "src/constants/langs/en.js": {
       "role": "locales shape",
-      "sha": "9a6ce4f9da176ca203bd0a2fbdbb9135f16d3713"
+      "sha": "3eec8ce38622d27907fa9e86444b5949f3737ef9"
     },
     "src/constants/langs/es.js": {
       "role": "locales shape",
-      "sha": "666f62cee7b298b546d0f1bc7a0393e5f50bdb68"
+      "sha": "459e7972253826c9d74af9f562a7c3e11c17d2e9"
     },
     "src/constants/langs/fi.js": {
       "role": "locales shape",
-      "sha": "5e23e28bcc3f8d8ae780d38aa32149c6eb0583c5"
+      "sha": "976d5c777613f56651a38e39ab99188cf5a9d925"
     },
     "src/constants/langs/sr.js": {
       "role": "locales shape",
