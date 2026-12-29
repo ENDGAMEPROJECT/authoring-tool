@@ -162,6 +162,14 @@ function solutionFor(puzzle, project) {
     // the same in every language however big each pool is. The correct option
     // is always index 0, which is what makes the solution stable.
     const shown = project.manifest.sampling?.cases ?? 3;
+    // The Escapp build always shows three, whatever the room asks for, so an
+    // answer of any other length could never be given.
+    if (shown !== 3) {
+      return {
+        value: null,
+        warning: `The Escapp version of the game always shows 3 cases in Challenge 3, but this room asks for ${shown}. Set "Cases per game" to 3 in Room settings.`,
+      };
+    }
     const short = (project.manifest.languages ?? []).filter(
       (l) => (project.content.challenge3?.[l] ?? []).length < shown);
     if (short.length) {
