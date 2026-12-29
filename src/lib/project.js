@@ -155,9 +155,13 @@ export async function saveProject(project) {
 export async function loadProject(fileOrBlob) {
   const zip = await JSZip.loadAsync(fileOrBlob);
 
-  // An exported room has the engine at the root and content under content/.
-  const hasContentDir = Object.keys(zip.files).some((p) => p.startsWith('content/'));
-  const prefix = hasContentDir ? 'content/' : '';
+  // Saved projects put room.json at the root; self-hosted exports put it under
+  // content/; Escapp exports put it under assets/1/<id>/content/.
+  const contentRoom = Object.keys(zip.files).find(
+    (p) => !zip.files[p].dir && (p === 'content/room.json' || p.endsWith('/content/room.json'))
+  );
+  const prefix = contentRoom ? contentRoom.slice(0, -'room.json'.length) : '';
+  const appPrefix = contentRoom ? contentRoom.slice(0, -'content/room.json'.length) : '';
 
   const readJson = async (p, fallback) => {
     const entry = zip.file(prefix + p);
@@ -184,17 +188,22 @@ export async function loadProject(fileOrBlob) {
   }
 
   const media = {};
+  const mediaPrefix = `${prefix}media/`;
   await Promise.all(
-    zip.file(/^(content\/)?media\//).map(async (entry) => {
-      media[entry.name.replace(/^(content\/)?media\//, '')] = await entry.async('blob');
-    })
+    Object.values(zip.files)
+      .filter((entry) => !entry.dir && entry.name.startsWith(mediaPrefix) && entry.name.length > mediaPrefix.length)
+      .map(async (entry) => {
+        media[entry.name.slice(mediaPrefix.length)] = await entry.async('blob');
+      })
   );
 
-  // config.json always sits at the zip root — it is deployment config, not content.
-  const configEntry = zip.file('config.json');
+  // config.json sits in the app folder (zip root for self-hosted exports).
+  const configEntry = zip.file(`${appPrefix}config.json`);
   const config = configEntry
     ? JSON.parse(await configEntry.async('string'))
-    : { platform: 'standalone', router: 'history' };
+    : zip.file('escape-room.json')
+      ? { ...defaultConfig(), platform: 'escapp' }
+      : { platform: 'standalone', router: 'history' };
 
   return withMediaPaths({
     roomType: meta.roomType ?? activeRoomId,
