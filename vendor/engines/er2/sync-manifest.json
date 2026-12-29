@@ -1,29 +1,29 @@
 {
-  "syncedAt": "2026-12-29T13:18:34.468Z",
-  "source": "ENDGAMEPROJECT/ECHO@main",
-  "repo": "ENDGAMEPROJECT/ECHO",
-  "ref": "main",
-  "engineRef": "release:engine-0.1.0.zip",
-  "escappRepo": "IGLUE-project/ECHO",
-  "escappEngineRef": "release:engine-0.1.0.zip",
-  "commit": "4a04e8f7f041",
+  "syncedAt": "2026-12-29T21:52:22.121Z",
+  "source": "TinyTitan33/ECHO@bug-fixes",
+  "repo": "TinyTitan33/ECHO",
+  "ref": "bug-fixes",
+  "engineRef": "built from TinyTitan33/ECHO@098cee6c09b9",
+  "escappRepo": "TinyTitan33/ECHO-escapp",
+  "escappEngineRef": "built from TinyTitan33/ECHO-escapp@50f445ab1d4e",
+  "commit": "098cee6c09b9",
   "engineBakedBase": null,
   "files": {
     "src/constants/langs/en.js": {
       "role": "locales shape",
-      "sha": "9a6ce4f9da176ca203bd0a2fbdbb9135f16d3713"
+      "sha": "11543e0b79f2c89d393c89de4a90f4c574a16b4b"
     },
     "src/constants/langs/es.js": {
       "role": "locales shape",
-      "sha": "666f62cee7b298b546d0f1bc7a0393e5f50bdb68"
+      "sha": "a23ccc4277fac4d91fc5abc5fa97d3899668eabd"
     },
     "src/constants/langs/fi.js": {
       "role": "locales shape",
-      "sha": "5e23e28bcc3f8d8ae780d38aa32149c6eb0583c5"
+      "sha": "5b10d6870ffc18a87adc13485234ef8706683e34"
     },
     "src/constants/langs/sr.js": {
       "role": "locales shape",
-      "sha": "ee80b41816825e7d92272375a7fbafc1960ce487"
+      "sha": "e960c7859f34f3f6e7738f0940463199efc0a7f6"
     },
     "src/backend/db/users_en.jsx": {
       "role": "accounts shape",
@@ -43,7 +43,7 @@
     },
     "src/components/HintsApp/HintsData.json": {
       "role": "hints shape",
-      "sha": "a1c8b96fae2d34cd3c2ae6f2524a79967a6e6c58"
+      "sha": "f224777142e53f4ba54f34cbc00f794dee365a61"
     },
     "src/pages/AIContent/AIContent.json": {
       "role": "challenge2 shape",
@@ -63,31 +63,31 @@
     },
     "src/components/SocialMediaApp/SocialMediaApp.jsx": {
       "role": "login credentials -> manifest credentials.*",
-      "sha": "6ff1004c8d2e9fe47a5d7e094385e5acca918cb7"
+      "sha": "760dc44c81f04a1391706715bd298e2263621cd3"
     },
     "src/pages/Admin/Admin.jsx": {
       "role": "bot/human sampling -> manifest sampling.*",
-      "sha": "330caf6b9ee7710a37dddf3f76767fcc66874d1a"
+      "sha": "b9b0bfa7a973da8eee28cb8db841f26c932055e9"
     },
     "src/components/PlayerOnboarding/PlayerOnboarding.jsx": {
       "role": "intro video paths -> manifest video.intro*",
-      "sha": "0fb7b9d66e0589f054a58898c645cddb18631e63"
+      "sha": "89fb1f4483210c9903eacb15159278ab3020cc48"
     },
     "src/components/HintsApp/HintsApp.jsx": {
       "role": "intro video replay paths -> manifest video.intro*",
-      "sha": "e3ec95e218b6967ba585e0da88a96b4af0b34d4b"
+      "sha": "8e003c682d281a75491b427a7f6c205773af0071"
     },
     "src/pages/AIContent/AIContent.jsx": {
       "role": "explainer video path -> manifest video.explainer",
-      "sha": "8a9485dd60a0f7e31bab8e3c58a333048f205d30"
+      "sha": "466723025a42da07ea0f891eb07ba1b667d75404"
     },
     "src/pages/Desktop/Desktop.jsx": {
       "role": "outro video paths -> manifest video.outro*",
-      "sha": "90e4fdcbbf41986d1c72cd0a721c09db6d3d8d7b"
+      "sha": "4bae7b37db92b5b277d6a63423a704e7da77ca70"
     },
     "src/contexts/XAPIProvider.jsx": {
       "role": "xAPI config must come from runtime config.json",
-      "sha": "f086b7bd8a5b8d17f3718d21aac3bc16507f1b45"
+      "sha": "db3d8fe8c79632ad8dec065eb0dd10321b90181d"
     },
     "src/server.jsx": {
       "role": "Mirage seeding + xAPI passthrough must come from runtime config",
@@ -99,7 +99,7 @@
     },
     "content/schema.json": {
       "role": "THE content contract",
-      "sha": "3506c5e686c54abd60f3d3ad7e15ab5c7939005a"
+      "sha": "f9b677e92964787bba6a3d08c44b39dfb70e7e14"
     }
   }
 }

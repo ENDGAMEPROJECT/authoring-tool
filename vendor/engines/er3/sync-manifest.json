@@ -1,29 +1,29 @@
 {
-  "syncedAt": "2026-12-29T13:18:46.304Z",
-  "source": "ENDGAMEPROJECT/lastchance@main",
-  "repo": "ENDGAMEPROJECT/lastchance",
-  "ref": "main",
-  "engineRef": "release:engine-0.1.0.zip",
-  "escappRepo": "ENDGAMEPROJECT/lastchance-escapp",
-  "escappEngineRef": "release:engine-0.1.0.zip",
-  "commit": "0c509fda3820",
+  "syncedAt": "2026-12-29T21:52:22.277Z",
+  "source": "TinyTitan33/lastchance@bug-fixes",
+  "repo": "TinyTitan33/lastchance",
+  "ref": "bug-fixes",
+  "engineRef": "built from TinyTitan33/lastchance@7f0fe0c0269f",
+  "escappRepo": "TinyTitan33/lastchance-escapp",
+  "escappEngineRef": "built from TinyTitan33/lastchance-escapp@77f7087e0665",
+  "commit": "7f0fe0c0269f",
   "engineBakedBase": null,
   "files": {
     "src/i18n/locales/en.js": {
       "role": "locales shape (generated from the translation Sheet)",
-      "sha": "e1d6542f7e175a2baa16ecad1a6e852d89147775"
+      "sha": "cae39ee4b46b6dcf25e8769e9acfef52b4b732b3"
     },
     "src/i18n/locales/es.js": {
       "role": "locales shape",
-      "sha": "3884e8a728c58354f747ad31e1efdafb24bd2662"
+      "sha": "47026453a57c060faf182f7f545e58824f2de828"
     },
     "src/i18n/locales/fi.js": {
       "role": "locales shape",
-      "sha": "23d21f6242da9c1c37abd8ba98a05fb8618b5e16"
+      "sha": "f7eb403bcce7d7f3ce3c0b32ba759c499be161e9"
     },
     "src/i18n/locales/sr.js": {
       "role": "locales shape",
-      "sha": "e16c24d8ff5b6cf08238ad7026331ee50a7e0131"
+      "sha": "6325a5ec33cf9348cf2762f3bfb6700dbf1323a9"
     },
     "src/i18n/locales/characters.js": {
       "role": "per-language character names",
@@ -35,7 +35,7 @@
     },
     "src/game/gameData.js": {
       "role": "the puzzle codes -> codes.json",
-      "sha": "b768c4315442bf8028497b7fb7531b1d7827c4f7"
+      "sha": "30267e461c718439e315598a2b63633fb1813f10"
     },
     "src/game/testItems.js": {
       "role": "the pre/post-test answer key -> test-items.json",
@@ -55,7 +55,7 @@
     },
     "src/rooms/AdsCorridor.jsx": {
       "role": "puzzle content",
-      "sha": "6e5d65c429cf548898c803bfe0eb713cfd5722e5"
+      "sha": "e7ed0e08e83e2a53a6e43f79a7027249478b239e"
     },
     "src/rooms/AlgorithmRoom.jsx": {
       "role": "puzzle content",
@@ -63,7 +63,7 @@
     },
     "src/rooms/InfluencerAvenue.jsx": {
       "role": "puzzle content",
-      "sha": "5d57af776938fb78ae582f595acdcb75d16d22ab"
+      "sha": "87b412a44f85e8db8d5f80601264c2210303c690"
     },
     "src/rooms/LinkDistrict.jsx": {
       "role": "puzzle content",
@@ -71,11 +71,11 @@
     },
     "src/rooms/PersuasionRoom.jsx": {
       "role": "puzzle content",
-      "sha": "4e83a338cb108e98d3b2122dd6fb3a3a0e319f29"
+      "sha": "072a8eacc794b054980db7472a9edf32fa91a48b"
     },
     "src/rooms/RouletteCorridor.jsx": {
       "role": "puzzle content",
-      "sha": "f0d2e2801089e346e696b790fa1e7123a447d6bf"
+      "sha": "29d9038997a6340415083a9a95a0105b86b1565b"
     },
     "scripts/i18n-import.mjs": {
       "role": "how translations reach the repo",
@@ -87,7 +87,7 @@
     },
     "content/schema.json": {
       "role": "THE content contract",
-      "sha": "2b47afc365f445a2f3912737e182ba18706dee83"
+      "sha": "b744cd86b6591953560dff0b06b9c13c6f4dc0a3"
     }
   }
 }
