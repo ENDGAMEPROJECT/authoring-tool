@@ -893,6 +893,7 @@ function blankRow(file) {
   const row = {};
   for (const f of file.fields ?? []) {
     if (f.default !== undefined) set(row, f.name, structuredClone(f.default));
+    else if (f.type === 'boolean') set(row, f.name, false);
     else if (f.type === 'list' || f.type === 'stringList') set(row, f.name, []);
   }
   return row;

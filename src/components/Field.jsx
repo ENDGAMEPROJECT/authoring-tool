@@ -399,6 +399,7 @@ function ListField({ field, value, media, onChange }) {
     const o = {};
     for (const f of field.itemFields ?? []) {
       if (f.default !== undefined) o[f.name] = f.default;
+      else if (f.type === 'boolean') o[f.name] = false;
       else if (f.type === 'stringList') o[f.name] = [];
     }
     return o;

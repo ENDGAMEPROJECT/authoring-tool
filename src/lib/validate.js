@@ -44,7 +44,7 @@ function checkFields(rows, file, where, out) {
       const v = get(row, f.name);
       const empty = v == null || v === '';
       const name = f.label ?? f.name;
-      if (f.required && empty) out.push(err(`${where} #${i + 1}`, `"${name}" is empty — it needs filling in.`));
+      if (f.required && empty && f.type !== 'boolean') out.push(err(`${where} #${i + 1}`, `"${name}" is empty — it needs filling in.`));
       if (f.unique && !empty) {
         const key = `${f.name}:${v}`;
         if (seen.has(key)) out.push(err(`${where} #${i + 1}`, `"${name}" is "${v}", the same as #${seen.get(key) + 1}. Each one needs to be different.`));
