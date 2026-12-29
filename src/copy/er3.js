@@ -101,7 +101,7 @@ export default {
       'Which answer is right for each test question. The wording of the questions is on the Questions page; changing the right answer here changes it in every language. The other fields are only for learning-analytics reports and players don\'t see them.',
     'locales@rooms.link': districtIntro('District 1: players see three doors, each a link claiming to be a store, and block the fraudulent ones. Then they pick the warning signs that gave the fakes away.'),
     'locales@hints.room.link': HINT_STEPS,
-    'locales@rooms.roulette': districtIntro('A corridor with two prize wheels. Players investigate how each tempting offer tries to influence them.'),
+    'locales@rooms.roulette': districtIntro('A corridor with two prize wheels. Players investigate how each tempting offer tries to influence them. The first wheel always stops at slice 4 and the second wheel always stops at slice 8, so write the text players will land on in those slices.'),
     'locales@hints.room.rouletteInvestigation': HINT_STEPS,
     'locales@rooms.influencer': districtIntro('District 2: billboards and influencer feeds. Players label the sponsored posts, then check which products are real.'),
     'locales@hints.room.influencer': HINT_STEPS,
