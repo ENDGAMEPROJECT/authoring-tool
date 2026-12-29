@@ -39,6 +39,28 @@ function rowSets(project, file, langs) {
 
 const isEmpty = (v) => v == null || (typeof v === 'string' && v.trim() === '');
 
+function checkNumberValue(f, v, where, out, prefix = '') {
+  const name = f.label ?? f.name;
+  if (f.type === 'duration') {
+    const mins = typeof v === 'number' ? v / 60000 : NaN;
+    if (!Number.isFinite(mins) || mins < 1 || !Number.isInteger(mins)) {
+      out.push(err(where, `${prefix}"${name}" must be a whole number of minutes (at least 1).`));
+    }
+    return;
+  }
+  if (f.type === 'number') {
+    if (typeof v !== 'number' || !Number.isFinite(v)) {
+      out.push(err(where, `${prefix}"${name}" must be a number.`));
+      return;
+    }
+    if (f.min != null && v < f.min) out.push(err(where, `${prefix}"${name}" is below ${f.min}.`));
+    if (f.max != null && v > f.max) out.push(err(where, `${prefix}"${name}" is above ${f.max}.`));
+    if (f.name.startsWith('sampling.') && !Number.isInteger(v)) {
+      out.push(err(where, `${prefix}"${name}" must be a whole number.`));
+    }
+  }
+}
+
 function checkManifestFields(manifest, langs, out) {
   for (const f of visibleFields(schema.manifest?.fields ?? [], manifest)) {
     const v = get(manifest, f.name);
@@ -54,9 +76,11 @@ function checkManifestFields(manifest, langs, out) {
       }
       continue;
     }
-    if (req && isEmpty(v) && f.type !== 'boolean') {
+    const empty = isEmpty(v);
+    if (req && empty && f.type !== 'boolean') {
       out.push(err('Room settings', `"${name}" is empty — it needs filling in.`));
     }
+    if (!empty) checkNumberValue(f, v, 'Room settings', out);
   }
 }
 
@@ -73,10 +97,7 @@ function checkFields(rows, file, where, out) {
         if (seen.has(key)) out.push(err(`${where} #${i + 1}`, `"${name}" is "${v}", the same as #${seen.get(key) + 1}. Each one needs to be different.`));
         else seen.set(key, i);
       }
-      if (f.type === 'number' && !empty) {
-        if (f.min != null && v < f.min) out.push(err(`${where} #${i + 1}`, `"${name}" is below ${f.min}.`));
-        if (f.max != null && v > f.max) out.push(err(`${where} #${i + 1}`, `"${name}" is above ${f.max}.`));
-      }
+      if (!empty) checkNumberValue(f, v, `${where} #${i + 1}`, out);
     }
   });
 }
