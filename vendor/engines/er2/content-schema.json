@@ -358,7 +358,7 @@
         },
         {
           "name": "likes.likeCount",
-          "type": "number",
+          "type": "textOrNumber",
           "default": 0
         },
         {

@@ -309,7 +309,7 @@ export default {
         content: { label: 'Post text' },
         mediaUrl: { label: 'Image in the post', help: 'Optional.' },
         createdAt: { label: 'Posted on' },
-        'likes.likeCount': { label: 'Likes' },
+        'likes.likeCount': { label: 'Likes', help: 'Shown exactly as written, so "3k" is fine.' },
         comments: {
           label: 'Replies',
           help: 'Replies shown under the post. They can come from anyone, not only accounts on the Accounts page.',
