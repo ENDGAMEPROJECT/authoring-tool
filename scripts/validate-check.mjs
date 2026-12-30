@@ -112,10 +112,19 @@ const CASES = {
   ],
   er2: [
     /* 18: the editor said YouTube and Vimeo links work. The room plays files
-       and waits for them to end, so a link was skipped in silence. */
+       and waits for them to end, so a link was skipped in silence. It plays
+       them now, so a link is no longer wrong -- but it needs the internet,
+       which an exported room on a stick does not have, and many school
+       networks block these sites. That is a warning, not a refusal. */
     ['18 · a YouTube link for the intro', (p) => {
       p.manifest.video = { ...p.manifest.video, intro1: { en: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } };
-    }, 'caught'],
+    }, 'warned'],
+    ['18 · a youtu.be short link', (p) => {
+      p.manifest.video = { ...p.manifest.video, intro1: { en: 'https://youtu.be/dQw4w9WgXcQ' } };
+    }, 'warned'],
+    ['18 · a Vimeo link for the explainer', (p) => {
+      p.manifest.video = { ...p.manifest.video, explainer: { en: 'https://vimeo.com/76979871' } };
+    }, 'warned'],
     ['18 · an mp4 the room can play', (p) => {
       p.manifest.video = { ...p.manifest.video, intro1: { en: 'media/intro1-en.mp4' } };
     }, 'quiet about the box'],

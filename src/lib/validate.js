@@ -55,9 +55,14 @@ function checkPattern(f, v, where, out) {
   for (const [lang, value] of entries) {
     if (value == null || value === '' || re.test(String(value))) continue;
     const which = lang ? `"${name}" (${lang})` : `"${name}"`;
+    /* Not every shape a field dislikes is broken. A pattern that declares
+       `patternSeverity: "warning"` describes a choice that will work but has a
+       catch worth knowing about -- a hosted video the room cannot carry
+       offline, say -- so it is reported without blocking the export. */
     out.push(err(where, f.patternMessage
       ? `${which} is "${value}". ${f.patternMessage}`
-      : `${which} is "${value}", which is not the shape this field needs.`));
+      : `${which} is "${value}", which is not the shape this field needs.`,
+      f.patternSeverity ?? 'error'));
   }
 }
 
