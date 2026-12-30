@@ -18,6 +18,15 @@ export function EndgameLogo({ theme, className = '' }) {
   );
 }
 
+/**
+ * Both rooms are works in progress: the editor can build and export them, but
+ * the shape of what it exports is still moving. The tag says so wherever a
+ * room is named, rather than in a note someone has to find.
+ */
+export function BetaTag({ className = '' }) {
+  return <span className={`beta-tag ${className}`} title="This editor is still in development">beta</span>;
+}
+
 export function EuCofunded({ theme, className = '' }) {
   return (
     <img

@@ -2,7 +2,7 @@ import React from 'react';
 import { get, set, isRequired, activeRoomId } from '../lib/schema.js';
 import { roomById } from '../lib/rooms.js';
 import { languageName } from '../lib/languages.js';
-import { processImage, formatBytes, mediaKey } from '../lib/images.js';
+import { processImage, formatBytes, mediaKey, mediaRef } from '../lib/images.js';
 import LanguagePicker from './LanguagePicker.jsx';
 
 /**
@@ -193,7 +193,7 @@ function Control({ field, value, media, onChange, ctx, row }) {
       );
 
     case 'stringList':
-      return <StringListField value={value} onChange={onChange} />;
+      return <StringList value={value} onChange={onChange} />;
 
     case 'languageRef':
       return (
@@ -299,53 +299,6 @@ function LongText({ value, onChange }) {
       onChange={(e) => {
         setText(e.target.value);
         onChange(html ? toParagraphs(e.target.value) : e.target.value);
-      }}
-    />
-  );
-}
-
-const parseStringList = (text) => text.split(',').map((s) => s.trim()).filter(Boolean);
-const formatStringList = (list) => (Array.isArray(list) ? list.join(', ') : '');
-
-/**
- * Comma-separated word list (e.g. Wrong options). Keeps raw typed text locally
- * so trailing commas and spaces aren't eaten while typing, while keeping the
- * parsed list up to date and syncing on blur or outside changes (like reset).
- */
-function StringListField({ value, onChange }) {
-  const [text, setText] = React.useState(() => formatStringList(value));
-  const lastCommitted = React.useRef(JSON.stringify(Array.isArray(value) ? value : []));
-
-  React.useEffect(() => {
-    const incoming = JSON.stringify(Array.isArray(value) ? value : []);
-    if (incoming !== lastCommitted.current) {
-      lastCommitted.current = incoming;
-      setText(formatStringList(value));
-    }
-  }, [value]);
-
-  const commit = (raw) => {
-    const parsed = parseStringList(raw);
-    const serialized = JSON.stringify(parsed);
-    if (serialized !== lastCommitted.current) {
-      lastCommitted.current = serialized;
-      onChange(parsed);
-    }
-  };
-
-  return (
-    <input
-      type="text"
-      placeholder="comma separated"
-      value={text}
-      onChange={(e) => {
-        const next = e.target.value;
-        setText(next);
-        commit(next);
-      }}
-      onBlur={() => {
-        commit(text);
-        setText(formatStringList(parseStringList(text)));
       }}
     />
   );
@@ -514,6 +467,37 @@ function Origin({ value, media }) {
 }
 
 /** An image the teacher can replace by uploading a new one. */
+/**
+ * A comma-separated list, typed by a human.
+ *
+ * The value is an array, and the field used to re-derive its text from that
+ * array on every keystroke: type "cat," and the comma was parsed away before
+ * the next letter arrived, so "cat, dog" came out as "catdog" and the two
+ * wrong options Validate asks for could not be typed at all. The text being
+ * edited now belongs to the input, and the array follows it.
+ */
+function StringList({ value, onChange }) {
+  const parse = (text) => text.split(',').map((s) => s.trim()).filter(Boolean);
+  const fromValue = Array.isArray(value) ? value.join(', ') : '';
+  const [text, setText] = React.useState(fromValue);
+  const [typing, setTyping] = React.useState(false);
+
+  /* While nobody is typing here, the field shows whatever the project holds —
+     an undo, a reset or a language switch all land that way. */
+  React.useEffect(() => { if (!typing) setText(fromValue); }, [fromValue, typing]);
+
+  return (
+    <input
+      type="text"
+      placeholder="comma separated"
+      value={typing ? text : fromValue}
+      onFocus={() => { setText(fromValue); setTyping(true); }}
+      onBlur={() => { setTyping(false); onChange(parse(text)); }}
+      onChange={(e) => { setText(e.target.value); onChange(parse(e.target.value)); }}
+    />
+  );
+}
+
 function ImageField({ field, value, media, onChange }) {
   const [busy, setBusy] = React.useState(false);
   const [note, setNote] = React.useState(null);
@@ -527,10 +511,12 @@ function ImageField({ field, value, media, onChange }) {
     setError(null);
     try {
       const out = await processImage(file, field.profile ?? 'post');
-      const storedName = await media.put(out.name, out.blob);
-      const gifNote = out.wasGif ? ' · An animated GIF becomes a still picture.' : '';
-      setNote(`${formatBytes(out.originalBytes)} → ${formatBytes(out.bytes)} · ${out.width}×${out.height} webp${gifNote}`);
-      onChange(`media/${storedName}`);
+      /* Two different files called photo.png are two pictures, not one. */
+      const name = media.free ? media.free(out.name) : out.name;
+      media.put(name, out.blob);
+      setNote(`${formatBytes(out.originalBytes)} → ${formatBytes(out.bytes)} · ${out.width}×${out.height} webp${out.wasGif ? ' · An animated GIF becomes a still picture.' : ''}`
+        + (name === out.name ? '' : ` · saved as ${name}`));
+      onChange(mediaRef(name));
     } catch {
       setNote(null);
       setError('This picture could not be read. Use a PNG or JPG file. An animated GIF becomes a still picture.');

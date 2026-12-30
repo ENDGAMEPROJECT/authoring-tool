@@ -12,7 +12,9 @@
     "check-engine": "node scripts/sync-engine.mjs --check",
     "build-template": "node scripts/build-template.mjs",
     "vendor": "node scripts/sync-engine.mjs --room er2 && node scripts/build-template.mjs --room er2 && node scripts/sync-engine.mjs --room er3 && node scripts/build-template.mjs --room er3",
-    "package-engine": "node scripts/package-engine.mjs"
+    "package-engine": "node scripts/package-engine.mjs",
+    "check:validate": "node scripts/validate-check.mjs",
+    "check:media": "node scripts/media-check.mjs"
   },
   "dependencies": {
     "exceljs": "^4.4.0",

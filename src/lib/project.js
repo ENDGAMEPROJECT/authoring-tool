@@ -10,6 +10,7 @@
  *   .editor/project.json                   editor-only metadata (schema version)
  */
 import JSZip from 'jszip';
+import { mediaRef } from './images.js';
 import { schema, files, isParallel, pathFor, activeRoomId, get } from './schema.js';
 
 const EDITOR_META = '.editor/project.json';
@@ -35,46 +36,32 @@ export function withManifestDefaults(project) {
 }
 
 /**
- * Upgrade projects saved before uploaded images carried the `media/` prefix:
- * any image field whose plain filename exists in `project.media` gets `media/`
- * prepended so the game can load it.
+ * Heal references written before uploads knew where they lived.
+ *
+ * An upload used to be recorded as "logo.webp" while the file went to
+ * content/media/logo.webp, so the game looked for it beside index.html and
+ * showed a broken image. Any reference that names a file this project carries
+ * is rewritten to the bundle-relative form the engine resolves. Saved projects
+ * and exported rooms both come back through here, so a teacher reopening last
+ * term's room gets it fixed by opening it.
  */
-export function withMediaPaths(project) {
-  const media = project?.media;
-  if (!media || !Object.keys(media).length) return project;
-
-  const fix = (obj, fields) => {
-    if (!obj || !fields) return;
-    for (const f of fields) {
-      if (f.type === 'image' || f.type === 'imageRef') {
-        const v = get(obj, f.name);
-        if (typeof v === 'string' && v && !v.startsWith('media/') && !/^https?:\/\//.test(v)
-          && Object.hasOwn(media, v)) {
-          set(obj, f.name, `media/${v}`);
-        }
-      } else if (f.type === 'list') {
-        const items = get(obj, f.name);
-        if (Array.isArray(items)) {
-          for (const item of items) fix(item, f.itemFields);
-        }
-      }
+export function withMediaRefs(project) {
+  const names = new Set(Object.keys(project?.media ?? {}));
+  if (!names.size) return project;
+  let healed = 0;
+  const walk = (node) => {
+    if (Array.isArray(node)) return node.map(walk);
+    if (node && typeof node === 'object') {
+      const out = {};
+      for (const [k, v] of Object.entries(node)) out[k] = walk(v);
+      return out;
     }
+    if (typeof node === 'string' && names.has(node)) { healed++; return mediaRef(node); }
+    return node;
   };
-
-  fix(project.manifest, schema.manifest?.fields);
-  for (const file of files) {
-    if (file.shape === 'tree') continue;
-    const data = project.content?.[file.id];
-    if (!data) continue;
-    if (file.shape === 'groupedArray' || !isParallel(file)) {
-      for (const rows of Object.values(data)) {
-        if (Array.isArray(rows)) for (const row of rows) fix(row, file.fields);
-      }
-    } else if (Array.isArray(data)) {
-      for (const row of data) fix(row, file.fields);
-    }
-  }
-  return project;
+  const next = { ...project, manifest: walk(project.manifest), content: walk(project.content) };
+  if (healed) console.info(`[editor] repointed ${healed} image reference(s) at the room's own media folder.`);
+  return next;
 }
 
 export function emptyProject(languages = ['en']) {
@@ -205,7 +192,7 @@ export async function loadProject(fileOrBlob) {
       ? { ...defaultConfig(), platform: 'escapp' }
       : { platform: 'standalone', router: 'history' };
 
-  return withMediaPaths({
+  return withMediaRefs({
     roomType: meta.roomType ?? activeRoomId,
     manifest,
     content,

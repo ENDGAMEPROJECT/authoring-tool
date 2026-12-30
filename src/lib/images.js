@@ -56,38 +56,38 @@ export function safeName(name, forceExt) {
   return `${slug}.${forceExt}`;
 }
 
-/** Strip the leading `media/` folder when looking up a bundled image in `project.media`. */
-export const mediaKey = (value) =>
-  typeof value === 'string' && value.startsWith('media/') ? value.slice('media/'.length) : value;
-
-/**
- * Pick a filename not already taken by a different picture in `existing`.
- * Appends `-2`, `-3`, … before the extension on collision.
- */
-export async function uniqueMediaName(name, blob, existing) {
-  if (!existing || !Object.hasOwn(existing, name)) return name;
-  if (await sameBlob(existing[name], blob)) return name;
-  const dot = name.lastIndexOf('.');
-  const stem = dot === -1 ? name : name.slice(0, dot);
-  const ext = dot === -1 ? '' : name.slice(dot);
-  for (let n = 2; ; n += 1) {
-    const candidate = `${stem}-${n}${ext}`;
-    if (!Object.hasOwn(existing, candidate)) return candidate;
-    if (await sameBlob(existing[candidate], blob)) return candidate;
-  }
-}
-
-async function sameBlob(a, b) {
-  if (a === b) return true;
-  if (!a || !b || a.size !== b.size) return false;
-  const [ab, bb] = await Promise.all([a.arrayBuffer(), b.arrayBuffer()]);
-  const ua = new Uint8Array(ab);
-  const ub = new Uint8Array(bb);
-  for (let i = 0; i < ua.length; i += 1) {
-    if (ua[i] !== ub[i]) return false;
-  }
-  return true;
-}
-
 export const formatBytes = (n) =>
   n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+
+/* ---- Where an uploaded file lives -----------------------------------------
+
+   The media store is keyed by bare file name ("logo.webp"), and the bundle
+   writes it to content/media/logo.webp. What the content must REFER to is
+   "media/logo.webp": the engine resolves that against the bundle, and
+   anything else against the page, where the file is not. A bare name is why a
+   teacher's logo looked right in the editor and came out broken in the game.
+*/
+export const MEDIA_PREFIX = 'media/';
+
+/** The store's key for a reference, old-style (bare) or new ("media/x.webp"). */
+export const mediaKey = (ref) =>
+  typeof ref === 'string' ? ref.replace(/^(content\/)?media\//, '') : ref;
+
+/** What the content should say for a file now in the store under `name`. */
+export const mediaRef = (name) => `${MEDIA_PREFIX}${mediaKey(name)}`;
+
+/**
+ * A name no other file is using. Two teachers' photo.png are two pictures;
+ * keyed by name alone, the second quietly replaced the first everywhere in
+ * the room.
+ */
+export function freeMediaName(name, taken) {
+  if (!taken || !Object.prototype.hasOwnProperty.call(taken, name)) return name;
+  const dot = name.lastIndexOf('.');
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const ext = dot > 0 ? name.slice(dot) : '';
+  for (let n = 2; ; n++) {
+    const candidate = `${stem}-${n}${ext}`;
+    if (!Object.prototype.hasOwnProperty.call(taken, candidate)) return candidate;
+  }
+}

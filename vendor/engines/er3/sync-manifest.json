@@ -1,29 +1,29 @@
 {
-  "syncedAt": "2026-12-29T22:37:12.000Z",
+  "syncedAt": "2026-12-30T00:28:34.000Z",
   "source": "TinyTitan33/lastchance@bug-fixes",
   "repo": "TinyTitan33/lastchance",
   "ref": "bug-fixes",
-  "engineRef": "built from TinyTitan33/lastchance@7f0fe0c0269f",
+  "engineRef": "built from TinyTitan33/lastchance@eadf27505c00",
   "escappRepo": "TinyTitan33/lastchance-escapp",
-  "escappEngineRef": "built from TinyTitan33/lastchance-escapp@64059e321fb2",
-  "commit": "7f0fe0c0269f",
+  "escappEngineRef": "built from TinyTitan33/lastchance-escapp@d4cbb534e889",
+  "commit": "eadf27505c00",
   "engineBakedBase": null,
   "files": {
     "src/i18n/locales/en.js": {
       "role": "locales shape (generated from the translation Sheet)",
-      "sha": "cae39ee4b46b6dcf25e8769e9acfef52b4b732b3"
+      "sha": "1a938037e93ff17f6923f06bf30cd1aa0b578837"
     },
     "src/i18n/locales/es.js": {
       "role": "locales shape",
-      "sha": "47026453a57c060faf182f7f545e58824f2de828"
+      "sha": "06f25d77b75acf884dc1364941c87fedbfe51010"
     },
     "src/i18n/locales/fi.js": {
       "role": "locales shape",
-      "sha": "f7eb403bcce7d7f3ce3c0b32ba759c499be161e9"
+      "sha": "bae9b450defcd7f3cb17fb07bc54218731e37acb"
     },
     "src/i18n/locales/sr.js": {
       "role": "locales shape",
-      "sha": "6325a5ec33cf9348cf2762f3bfb6700dbf1323a9"
+      "sha": "f6e1f3d7941376ea1bc4b029d577530de838473d"
     },
     "src/i18n/locales/characters.js": {
       "role": "per-language character names",
@@ -35,7 +35,7 @@
     },
     "src/game/gameData.js": {
       "role": "the puzzle codes -> codes.json",
-      "sha": "30267e461c718439e315598a2b63633fb1813f10"
+      "sha": "d568931e4ca35b93611bceee40e44aa706516e4f"
     },
     "src/game/testItems.js": {
       "role": "the pre/post-test answer key -> test-items.json",
@@ -87,7 +87,7 @@
     },
     "content/schema.json": {
       "role": "THE content contract",
-      "sha": "b744cd86b6591953560dff0b06b9c13c6f4dc0a3"
+      "sha": "1a36de8df50f8e96cf5f036765604ee590624665"
     }
   }
 }

@@ -38,72 +38,84 @@ function rowSets(project, file, langs) {
   return langs.map((l) => ({ label: `${file.title} (${l})`, rows: rowsOf(project, file, l), lang: l }));
 }
 
+/** Nothing there for a player to read: missing, or only spaces. */
 const isEmpty = (v) => v == null || (typeof v === 'string' && v.trim() === '');
 
-function checkNumberValue(f, v, where, out, prefix = '') {
+/** A wrong option that is the same as the right word marks a correct player wrong. */
+function checkRightWord(f, row, where, out) {
+  const list = get(row, f.name);
+  const norm = (x) => String(x ?? '').trim().toLowerCase();
+  const right = typeof row?.correct === 'string' ? norm(row.correct) : '';
+  if (f.type !== 'stringList' || !right || !Array.isArray(list)) return;
+  if (list.some((x) => norm(x) === right)) {
+    out.push(err(where, `"${f.label ?? f.name}" includes "${row.correct}", which is the same as the right word.`));
+  }
+}
+
+/**
+ * One field of one row. Split out of checkFields because the same rules have
+ * to reach inside a list: the words of a phrase to reconstruct are fields in
+ * their own right, and an empty one is as broken as an empty row.
+ */
+function checkField(f, v, where, out, seen = null, rowIndex = 0) {
+  /* A box nobody ticked is "no", not "unanswered": `undefined` and `false`
+     mean the same thing to the game. Treating it as empty asked teachers to
+     tick and untick a box to get past Validate. */
+  const empty = f.type === 'boolean' ? false : isEmpty(v);
   const name = f.label ?? f.name;
-  if (f.type === 'duration') {
-    const mins = typeof v === 'number' ? v / 60000 : NaN;
-    if (!Number.isFinite(mins) || mins < 1 || !Number.isInteger(mins)) {
-      out.push(err(where, `${prefix}"${name}" must be a whole number of minutes (at least 1).`));
-    }
+
+  if (f.required && empty) {
+    out.push(err(where, `"${name}" is empty — it needs filling in.`));
     return;
   }
-  if (f.type === 'number') {
-    if (typeof v !== 'number' || !Number.isFinite(v)) {
-      out.push(err(where, `${prefix}"${name}" must be a number.`));
-      return;
-    }
-    if (f.min != null && v < f.min) out.push(err(where, `${prefix}"${name}" is below ${f.min}.`));
-    if (f.max != null && v > f.max) out.push(err(where, `${prefix}"${name}" is above ${f.max}.`));
-    if (f.name.startsWith('sampling.') && !Number.isInteger(v)) {
-      out.push(err(where, `${prefix}"${name}" must be a whole number.`));
+  if (empty) return;
+
+  if (f.unique && seen) {
+    const key = `${f.name}:${v}`;
+    if (seen.has(key)) out.push(err(where, `"${name}" is "${v}", the same as #${seen.get(key) + 1}. Each one needs to be different.`));
+    else seen.set(key, rowIndex);
+  }
+  /* A shape the room needs, declared by the schema: a username that has to
+     survive being part of a web address, a code that has to be six digits. */
+  if (f.pattern && !new RegExp(f.pattern).test(String(v))) {
+    out.push(err(where, f.patternMessage
+      ? `"${name}" is "${v}". ${f.patternMessage}`
+      : `"${name}" is "${v}", which is not the shape this field needs.`));
+  }
+
+  if (f.type === 'number' && Number.isFinite(Number(v))) {
+    /* Only the range, and only when the value is a number at all: rooms write
+       "3k" into a like count on purpose, and that is display text, not a
+       count this editor should argue with. */
+    const n = Number(v);
+    if (f.min != null && n < f.min) out.push(err(where, `"${name}" is ${v}, below ${f.min}.`));
+    else if (f.max != null && n > f.max) out.push(err(where, `"${name}" is ${v}, above ${f.max}.`));
+  }
+
+  /* A list of plain strings — the wrong options a player chooses between.
+     Two identical ones are one choice wearing two hats, and a blank one is an
+     option the player cannot tell from the others. */
+  if (f.type === 'stringList' && Array.isArray(v)) {
+    const blanks = v.filter((x) => x == null || String(x).trim() === '').length;
+    if (blanks) out.push(err(where, `"${name}" has ${blanks} blank ${blanks === 1 ? 'entry' : 'entries'}.`));
+    const lower = v.filter((x) => x != null).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
+    const twice = lower.filter((x, i) => lower.indexOf(x) !== i);
+    if (twice.length) {
+      out.push(err(where, `"${name}" lists "${twice[0]}" more than once. Players would see the same option twice.`));
     }
   }
-}
 
-function checkManifestFields(manifest, langs, out) {
-  for (const f of visibleFields(schema.manifest?.fields ?? [], manifest)) {
-    const v = get(manifest, f.name);
-    const name = f.label ?? f.name;
-    const req = isRequired(f, manifest);
-    if (f.localized || f.perLanguage) {
-      if (!req) continue;
-      for (const l of langs) {
-        const lv = v && typeof v === 'object' ? v[l] : null;
-        if (isEmpty(lv)) {
-          out.push(err('Room settings', `"${name}" (${l}) is empty — it needs filling in.`));
-        }
+  /* A list of objects — comments on a post, words in a phrase, options in a
+     question. Each item gets the same treatment its row did. */
+  if (Array.isArray(f.itemFields) && Array.isArray(v)) {
+    const itemSeen = new Map();
+    v.forEach((item, j) => {
+      for (const sub of f.itemFields) {
+        const at = `${where} · ${f.label ?? f.name} ${j + 1}`;
+        checkField(sub, get(item, sub.name), at, out, itemSeen, j);
+        checkRightWord(sub, item, at, out);
       }
-      continue;
-    }
-    const empty = isEmpty(v);
-    if (req && empty && f.type !== 'boolean') {
-      out.push(err('Room settings', `"${name}" is empty — it needs filling in.`));
-    }
-    if (!empty) checkNumberValue(f, v, 'Room settings', out);
-  }
-}
-
-function checkStringList(list, fieldLabel, where, prefix, rightWord, out) {
-  if (!Array.isArray(list)) return;
-  const seen = new Set();
-  const reportedDupe = new Set();
-  const rightNorm = typeof rightWord === 'string' ? rightWord.trim().toLowerCase() : '';
-  let reportedRight = false;
-  for (const raw of list) {
-    const trimmed = String(raw ?? '').trim();
-    if (!trimmed) continue;
-    const norm = trimmed.toLowerCase();
-    if (seen.has(norm) && !reportedDupe.has(norm)) {
-      reportedDupe.add(norm);
-      out.push(err(where, `${prefix}"${fieldLabel}" lists "${trimmed}" more than once.`));
-    }
-    seen.add(norm);
-    if (rightNorm && norm === rightNorm && !reportedRight) {
-      reportedRight = true;
-      out.push(err(where, `${prefix}"${fieldLabel}" includes "${trimmed}", which is the same as the right word.`));
-    }
+    });
   }
 }
 
@@ -111,41 +123,66 @@ function checkFields(rows, file, where, out) {
   const seen = new Map();
   rows.forEach((row, i) => {
     for (const f of file.fields ?? []) {
-      const v = get(row, f.name);
-      const empty = isEmpty(v);
-      const name = f.label ?? f.name;
-      if (f.required && empty && f.type !== 'boolean') out.push(err(`${where} #${i + 1}`, `"${name}" is empty — it needs filling in.`));
-      if (f.unique && !empty) {
-        const key = `${f.name}:${v}`;
-        if (seen.has(key)) out.push(err(`${where} #${i + 1}`, `"${name}" is "${v}", the same as #${seen.get(key) + 1}. Each one needs to be different.`));
-        else seen.set(key, i);
-      }
-      if (!empty) checkNumberValue(f, v, `${where} #${i + 1}`, out);
-      if (f.type === 'stringList') {
-        checkStringList(v, name, `${where} #${i + 1}`, '', row.correct, out);
-      }
-      if (f.type === 'list' && Array.isArray(v)) {
-        v.forEach((item, j) => {
-          const itemPrefix = `"${name}" #${j + 1}: `;
-          for (const sub of f.itemFields ?? []) {
-            const sv = get(item, sub.name);
-            const sEmpty = isEmpty(sv);
-            const sName = sub.label ?? sub.name;
-            if (sub.required && sEmpty && sub.type !== 'boolean') {
-              out.push(err(`${where} #${i + 1}`, `${itemPrefix}"${sName}" is empty — it needs filling in.`));
-            }
-            if (!sEmpty) checkNumberValue(sub, sv, `${where} #${i + 1}`, out, itemPrefix);
-            if (sub.type === 'stringList') {
-              checkStringList(sv, sName, `${where} #${i + 1}`, itemPrefix, item?.correct, out);
-            }
-          }
-        });
-      }
+      checkField(f, get(row, f.name), `${where} #${i + 1}`, out, seen, i);
     }
   });
 }
 
-function checkRule(rule, { project, file, lang, rows, manifest }, out) {
+/**
+ * Room settings. Same rules the per-row fields get, applied to the manifest:
+ * required means filled, localized means filled in every language, and a
+ * number means a number the game can use — a count of nothing, half an
+ * account or a negative clock are all things players would meet, not notice.
+ */
+function checkManifest(manifest, langs, out) {
+  const where = 'Room settings';
+  for (const f of visibleFields(schema.manifest.fields ?? [], manifest)) {
+    const v = get(manifest, f.name);
+    const name = f.label ?? f.name;
+    const required = isRequired(f, manifest);
+    /* An absent tick list is the room as published — every puzzle in it. Only
+       an empty list is a teacher saying "none", which no room can be. */
+    const blank = f.type === 'checkboxes'
+      ? Array.isArray(v) && !v.length
+      : isEmpty(v) || (Array.isArray(v) && !v.length);
+
+    if (required && blank) {
+      out.push(err(where, `"${name}" is empty — it needs filling in.`));
+      continue;
+    }
+    if (blank) continue;
+
+    if (f.localized && typeof v === 'object' && !Array.isArray(v)) {
+      const missing = langs.filter((l) => !v[l] || !String(v[l]).trim());
+      /* Only where the game needs the words. An optional description with no
+         Finnish is a choice, and a warning on an untouched room is noise that
+         teaches teachers to ignore the panel. */
+      if (missing.length && required) {
+        out.push(err(where, `"${name}" has no ${missing.join(', ')} text. `
+          + `Players who pick ${missing.length === 1 ? 'that language' : 'those languages'} would see nothing there.`));
+      }
+    }
+
+    if (f.type === 'number' || f.type === 'duration') {
+      const n = f.type === 'duration' ? Number(v) : Number(v);
+      if (!Number.isFinite(n)) { out.push(err(where, `"${name}" is not a number.`)); continue; }
+      /* Durations are stored in milliseconds; a room that starts at or below
+         zero ends before anybody reads the first screen. */
+      const floor = f.type === 'duration' ? 60000 : f.min ?? 1;
+      if (n < floor) {
+        out.push(err(where, f.type === 'duration'
+          ? `"${name}" is ${Math.round(n / 60000)} minutes. The room needs at least one minute on the clock.`
+          : `"${name}" is ${n}, below the minimum of ${floor}.`));
+      } else if (f.max != null && n > f.max) {
+        out.push(err(where, `"${name}" is ${n}, above the maximum of ${f.max}.`));
+      } else if (f.type === 'number' && !Number.isInteger(n)) {
+        out.push(err(where, `"${name}" is ${n}. It counts things, so it has to be a whole number.`));
+      }
+    }
+  }
+}
+
+function checkRule(rule, { project, original, file, lang, rows, manifest }, out) {
   const where = file ? `${file.title}${lang ? ` (${lang})` : ''}` : 'Room settings';
   const msg = rule.message ?? rule.kind;
   // Not every rule describes something broken. A rule that declares a severity
@@ -226,6 +263,25 @@ function checkRule(rule, { project, file, lang, rows, manifest }, out) {
       const field = (file.fields ?? []).find((f) => f.name === rule.field);
       const src = field?.source;
       if (!src) break;
+
+      /* The questions live in the dictionary and the answers live here, so
+         the two lists have to be the same length. Deleting an answer used to
+         leave its question in the room: players were still asked, nothing
+         could be marked right, and Validate said the room was ready. */
+      const branch = String(src.path ?? '').split('.{index}')[0];
+      for (const l of manifest.languages ?? []) {
+        const asked = branch.split('.').reduce(
+          (o, k) => (o == null ? undefined : o[k]), project.content[src.file]?.[l]);
+        if (!Array.isArray(asked) || asked.length === rows.length) continue;
+        const gap = Math.abs(asked.length - rows.length);
+        const q = (n) => `${n} question${n === 1 ? '' : 's'}`;
+        out.push(err(where, asked.length > rows.length
+          ? `${l}: the room asks ${q(asked.length)} but only ${rows.length} ${rows.length === 1 ? 'has' : 'have'} an answer here. `
+            + `Players would be asked ${q(gap)} that nothing can mark.`
+          : `${l}: ${rows.length} answer${rows.length === 1 ? '' : 's'} here, but the room only asks ${q(asked.length)}. `
+            + `The last ${gap} would never be used.`));
+      }
+
       rows.forEach((row, i) => {
         const key = get(row, rule.field);
         const path = String(src.path ?? '').replace('{index}', String(i));
@@ -322,6 +378,150 @@ function checkRule(rule, { project, file, lang, rows, manifest }, out) {
     }
     /* A manifest list that must not be empty — a room with no districts at all
        would have nothing between its two tests. */
+    case 'spelledByLetters': {
+      /* Some codes are not typed, they are spelled: each poster hides one
+         letter, and the wall reads left to right. The game joins those
+         letters, so the value here is a copy — a teacher who edits it changes
+         nothing, and the room still wants what the posters spell.
+
+         Compared as a set of letters rather than in order: the reading order
+         lives in the room's own component, not in the dictionary, so order is
+         not knowable here. Different letters is the case that locks a room. */
+      const sorted = (word) => [...String(word ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')].sort().join('');
+      rows.forEach((row, i) => {
+        const path = get(row, rule.pathField ?? 'perLanguage');
+        if (!path) return;
+        const value = get(row, rule.field ?? 'value');
+        if (!value) return;
+        for (const l of manifest.languages ?? []) {
+          const posters = String(path).split('.').reduce(
+            (o, k) => (o == null ? undefined : o[k]), project.content[rule.file ?? 'locales']?.[l]);
+          if (!Array.isArray(posters) || !posters.length) continue;
+          const letters = posters.map((poster) => poster?.letter ?? '').join('');
+          if (!letters) continue;
+          /* Only the default language can be compared with this single value;
+             the others each spell their own word, which is the point. */
+          if (l !== (manifest.defaultLanguage ?? (manifest.languages ?? [])[0])) continue;
+          if (sorted(letters) !== sorted(value)) {
+            out.push(err(`${where} #${i + 1}`,
+              `"${value}" is not what the posters spell. The game reads the letter hidden in each poster `
+              + `(${l}: ${[...letters].join(', ')}), so this row follows the posters — change their letters `
+              + `under the room's text, not this value.`));
+          }
+        }
+      });
+      break;
+    }
+    case 'knownPlaceholders': {
+      /* {friend} and {minutes} are filled in by the room; most other
+         placeholders are filled in by the screen that shows the line, and
+         only that screen knows them. So the test is not a list of names: it
+         is whether a placeholder was in this line before the teacher edited
+         it. A new one nobody fills in reaches the player as {brackets}. */
+      const globals = new Set(rule.supplied ?? []);
+      for (const id of (project.content.codes ?? []).map((c) => c?.id).filter(Boolean)) globals.add(`code_${id}`);
+      const forms = new Set();
+      for (const l of manifest.languages ?? []) {
+        const names = project.content[rule.file ?? 'locales']?.[l]?.names ?? {};
+        for (const character of Object.values(names)) {
+          if (character && typeof character === 'object') for (const form of Object.keys(character)) forms.add(form);
+        }
+      }
+      for (const form of forms) { globals.add(`friend_${form}`); globals.add(`player_${form}`); }
+
+      const names = (text) => [...String(text).matchAll(/\{([a-zA-Z_][\w]*)\}/g)].map((m) => m[1]);
+      for (const l of manifest.languages ?? []) {
+        const mine = project.content[rule.file ?? 'locales']?.[l];
+        const was = original?.content?.[rule.file ?? 'locales']?.[l];
+        if (!mine) continue;
+        walkStrings(mine, (text, path) => {
+          const before = new Set(names(pathValue(was, path) ?? ''));
+          for (const name of names(text)) {
+            if (globals.has(name) || before.has(name)) continue;
+            out.push(err(`${rule.title ?? where} (${l})`,
+              `"{${name}}" in ${path} is not something the room fills in, so players would see it as it is written. `
+              + `Did you mean one of ${[...globals].slice(0, 4).join(', ')}…?`));
+          }
+        });
+      }
+      break;
+    }
+    case 'letterAppearsIn': {
+      /* Each poster hides one letter inside its own copy, and the room
+         highlights the first occurrence. A letter that is not in the text
+         lights nothing up — yet the door still wants it, so the wall spells a
+         word players cannot read. */
+      for (const l of manifest.languages ?? []) {
+        const posters = String(rule.path).split('.').reduce(
+          (o, k) => (o == null ? undefined : o[k]), project.content[rule.file ?? 'locales']?.[l]);
+        if (!Array.isArray(posters)) continue;
+        posters.forEach((poster, i) => {
+          const letter = String(get(poster, rule.letterField ?? 'letter') ?? '').trim();
+          if ([...letter].length !== 1) {
+            out.push(err(`${rule.title ?? where} (${l}) #${i + 1}`,
+              letter ? `The code letter must be one letter, and it is "${letter}".` : 'The code letter is empty — it needs one letter.'));
+            return;
+          }
+          const texts = (rule.textFields ?? []).map((f) => String(get(poster, f) ?? ''));
+          if (!texts.some((t) => t.toLowerCase().includes(letter.toLowerCase()))) {
+            out.push(err(`${rule.title ?? where} (${l}) #${i + 1}`,
+              `${msg} The letter is "${letter}", and it is not in this poster's ${(rule.textFields ?? []).join(' or ')}. `
+              + 'Nothing would be marked for players to read.'));
+          }
+        });
+      }
+      break;
+    }
+    case 'rowPattern': {
+      const re = new RegExp(rule.pattern);
+      const conds = Object.entries(rule.where ?? {});
+      rows.forEach((r, i) => {
+        if (!conds.every(([k, want]) => get(r, k) === want)) return;
+        const v = get(r, rule.field);
+        if (!isEmpty(v) && !re.test(String(v))) {
+          out.push(err(`${where} #${i + 1}`, msg, sev));
+        }
+      });
+      break;
+    }
+    case 'distinctValues': {
+      const paths = rule.paths ?? [];
+      if (!paths.length) break;
+      const place = treePlace(file, paths[0]);
+      for (const l of manifest.languages ?? []) {
+        const tree = project.content[file.id]?.[l];
+        if (!tree) continue;
+        const seen = new Set();
+        let dup = false;
+        for (const p of paths) {
+          const raw = get(tree, p);
+          if (typeof raw !== 'string') continue;
+          const norm = raw.replace(/\s+/g, '').toLowerCase();
+          if (!norm) continue;
+          if (seen.has(norm)) { dup = true; break; }
+          seen.add(norm);
+        }
+        if (dup) {
+          out.push({
+            ...err(`${place.label} (${l})`, msg, sev),
+            target: place.target,
+          });
+        }
+      }
+      break;
+    }
+    case 'readOffArtwork': {
+      /* Some answers are printed on a picture the editor cannot redraw. The
+         keypad takes whatever is typed here, so a different value locks the
+         room: the door wants one thing and the artwork shows another. */
+      const row = rows.find((r) => get(r, rule.idField ?? 'id') === rule.id);
+      if (!row) break;
+      const value = get(row, rule.field);
+      if (value == null || value === '' || String(value) === String(rule.expected)) break;
+      out.push(err(where,
+        `${msg} It is "${value}" here, and the picture shows "${rule.expected}".`, sev));
+      break;
+    }
     case 'minListLengthOn': {
       const list = get(manifest, rule.field) ?? [];
       if (list.length < (rule.min ?? 1)) out.push(err(where, `${msg} (have ${list.length}).`));
@@ -356,67 +556,6 @@ function checkRule(rule, { project, file, lang, rows, manifest }, out) {
           }
         } else if (v == null || v === '') {
           out.push(err('Deployment', `"${f.label ?? f.name}" is required when platform is "${config.platform}".`));
-        }
-      }
-      break;
-    }
-    case 'rowPattern': {
-      const re = new RegExp(rule.pattern);
-      const conds = Object.entries(rule.where ?? {});
-      rows.forEach((r, i) => {
-        if (!conds.every(([k, want]) => get(r, k) === want)) return;
-        const v = get(r, rule.field);
-        if (!isEmpty(v) && !re.test(String(v))) {
-          out.push(err(`${where} #${i + 1}`, msg, sev));
-        }
-      });
-      break;
-    }
-    case 'letterInText': {
-      const place = treePlace(file, rule.path);
-      for (const l of manifest.languages ?? []) {
-        const list = get(project.content[file.id]?.[l], rule.path);
-        if (!Array.isArray(list)) continue;
-        list.forEach((poster, i) => {
-          const raw = poster?.[rule.letterField];
-          const letter = typeof raw === 'string' ? raw.trim() : '';
-          const chars = [...letter];
-          const combined = (rule.textFields ?? [])
-            .map((tf) => String(poster?.[tf] ?? ''))
-            .join(' ')
-            .toLowerCase();
-          if (chars.length !== 1 || !combined.includes(letter.toLowerCase())) {
-            out.push({
-              ...err(`${place.label} (${l})`, `Poster #${i + 1}: ${msg}`, sev),
-              target: place.target,
-            });
-          }
-        });
-      }
-      break;
-    }
-    case 'distinctValues': {
-      const paths = rule.paths ?? [];
-      if (!paths.length) break;
-      const place = treePlace(file, paths[0]);
-      for (const l of manifest.languages ?? []) {
-        const tree = project.content[file.id]?.[l];
-        if (!tree) continue;
-        const seen = new Set();
-        let dup = false;
-        for (const p of paths) {
-          const raw = get(tree, p);
-          if (typeof raw !== 'string') continue;
-          const norm = raw.replace(/\s+/g, '').toLowerCase();
-          if (!norm) continue;
-          if (seen.has(norm)) { dup = true; break; }
-          seen.add(norm);
-        }
-        if (dup) {
-          out.push({
-            ...err(`${place.label} (${l})`, msg, sev),
-            target: place.target,
-          });
         }
       }
       break;
@@ -484,7 +623,7 @@ export function validate(project, original = null) {
 
   for (const file of files) {
     if (file.shape === 'tree') {
-      for (const rule of file.rules ?? []) checkRule(rule, { project, file, rows: [], manifest }, out);
+      for (const rule of file.rules ?? []) checkRule(rule, { project, original, file, rows: [], manifest }, out);
       if (original) checkEmptyTreeTexts(project, original, file, langs, out);
       continue;
     }
@@ -495,7 +634,7 @@ export function validate(project, original = null) {
         continue;
       }
       checkFields(rows, file, label, out);
-      for (const rule of file.rules ?? []) checkRule(rule, { project, file, lang, rows, manifest }, out);
+      for (const rule of file.rules ?? []) checkRule(rule, { project, original, file, lang, rows, manifest }, out);
 
       // Localized fields must be filled in every language.
       for (const f of (file.fields ?? []).filter((x) => x.localized && x.required)) {
@@ -510,18 +649,30 @@ export function validate(project, original = null) {
     }
   }
 
-  // Manifest fields and manifest-level rules, then deployment config.
-  checkManifestFields(manifest, langs, out);
-  for (const rule of schemaRules()) checkRule(rule, { project, file: null, rows: [], manifest }, out);
-  if (original) checkPlaceholders(project, original, langs, out);
+  /* The room's own settings. Every field here is declared in the schema with
+     its `required`, `min` and `max`, but nothing read them: a room with no
+     title, no time limit and no password exported with "0 to fix", and the
+     game showed a clock counting down from "-5:00". */
+  checkManifest(manifest, langs, out);
 
-  if (project.config?.platform === 'escapp') {
-    for (const s of escappSolutions(project)) {
-      if (s.value == null) {
-        out.push(err('Deployment', s.warning || `No Escapp answer could be worked out for "${s.title}".`));
-      }
+  /* An Escapp room is graded by Escapp's server against answers written into
+     escape-room.json at export. A puzzle whose answer cannot be worked out
+     ships with an empty one, and every player's correct answer is then marked
+     wrong — with nothing on screen to say so. The builder already knows when
+     it cannot derive a value; this is where a teacher hears about it. */
+  if (project.config?.platform === 'escapp' && schema.escappPuzzles) {
+    for (const puzzle of escappSolutions(project)) {
+      if (puzzle.value != null && puzzle.value !== '') continue;
+      out.push(err('Deployment',
+        `Escapp grades "${puzzle.title ?? `puzzle ${puzzle.id}`}" against an answer this room cannot provide. `
+        + (puzzle.warning ?? 'Nothing here can tell Escapp what a correct answer looks like.')
+        + ' Exported as it is, players who solve it would be marked wrong.'));
     }
   }
+
+  // Manifest-level rules, then deployment config.
+  for (const rule of schemaRules()) checkRule(rule, { project, original, file: null, rows: [], manifest }, out);
+  if (original) checkPlaceholders(project, original, langs, out);
 
   // Bundled media must be present. An absolute URL is inherited from the
   // published original room, which is valid but worth surfacing once.
@@ -558,6 +709,26 @@ export function validate(project, original = null) {
   }
 
   return out.map((issue) => ({ ...issue, target: issue.target ?? targetOf(issue.where) }));
+}
+
+/** Every string in a tree, with its dotted path. */
+function walkStrings(node, visit, prefix = '') {
+  if (typeof node === 'string') { visit(node, prefix); return; }
+  if (Array.isArray(node)) { node.forEach((v, i) => walkStrings(v, visit, `${prefix}[${i}]`)); return; }
+  if (node && typeof node === 'object') {
+    for (const [k, v] of Object.entries(node)) walkStrings(v, visit, prefix ? `${prefix}.${k}` : k);
+  }
+}
+
+/** The value at a path walkStrings produced, in another tree. */
+function pathValue(tree, path) {
+  return String(path).split('.').reduce((o, part) => {
+    if (o == null) return undefined;
+    const m = /^(.*?)((?:\[\d+\])*)$/.exec(part);
+    let cur = m[1] ? o[m[1]] : o;
+    for (const idx of m[2].match(/\d+/g) ?? []) cur = cur?.[Number(idx)];
+    return cur;
+  }, tree);
 }
 
 /** Every [dottedPath, stringValue] leaf in a locale tree, including inside arrays. */
@@ -634,11 +805,6 @@ function checkPlaceholders(project, original, langs, out) {
     known.add('{{credentials.username}}');
     known.add('{{credentials.password}}');
   }
-  if (files.some((f) => f.id === 'codes')) {
-    known.add('{door_code}');
-    known.add('{ads_code}');
-    known.add('{persuasion_code}');
-  }
 
   const checkString = (text, where, label, target) => {
     const unknown = [...new Set(extractPlaceholders(text).filter((tok) => !known.has(tok)))];
@@ -651,6 +817,8 @@ function checkPlaceholders(project, original, langs, out) {
   };
 
   for (const file of files) {
+    /* A dictionary with its own placeholder rule is judged there. */
+    if ((file.rules ?? []).some((r) => r.kind === 'knownPlaceholders')) continue;
     if (file.shape === 'tree') {
       for (const l of langs) {
         const tree = project.content[file.id]?.[l];
@@ -732,7 +900,7 @@ function checkHardcodedCodes(project, langs, out) {
   };
 
   const door = codeRows.find((c) => c.id === 'algorithmRoom');
-  if (door?.value) warnInTree(String(door.value).trim(), '{door_code}', langs, 'Algorithm Control Room code');
+  if (door?.value) warnInTree(String(door.value).trim(), '{code_algorithmRoom}', langs, 'Algorithm Control Room code');
 
   const tokenFor = (row) => (
     row.id === 'adsCorridor' || row.perLanguage === 'rooms.ads.posters' ? '{ads_code}'

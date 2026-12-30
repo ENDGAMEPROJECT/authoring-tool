@@ -1,29 +1,29 @@
 {
-  "syncedAt": "2026-12-29T22:14:38.000Z",
+  "syncedAt": "2026-12-30T00:28:34.000Z",
   "source": "TinyTitan33/ECHO@bug-fixes",
   "repo": "TinyTitan33/ECHO",
   "ref": "bug-fixes",
-  "engineRef": "built from TinyTitan33/ECHO@623033cdd16b",
+  "engineRef": "built from TinyTitan33/ECHO@37bfc1319692",
   "escappRepo": "TinyTitan33/ECHO-escapp",
-  "escappEngineRef": "built from TinyTitan33/ECHO-escapp@b0663b7d09ed",
-  "commit": "623033cdd16b",
+  "escappEngineRef": "built from TinyTitan33/ECHO-escapp@60c7898cb050",
+  "commit": "37bfc1319692",
   "engineBakedBase": null,
   "files": {
     "src/constants/langs/en.js": {
       "role": "locales shape",
-      "sha": "11543e0b79f2c89d393c89de4a90f4c574a16b4b"
+      "sha": "9f428ecdc46d2a4da32cc0dc7c1f74379c9add3c"
     },
     "src/constants/langs/es.js": {
       "role": "locales shape",
-      "sha": "a23ccc4277fac4d91fc5abc5fa97d3899668eabd"
+      "sha": "d055a3ef9ab45ebc016cb1429fdd5cb736e4fd1b"
     },
     "src/constants/langs/fi.js": {
       "role": "locales shape",
-      "sha": "5b10d6870ffc18a87adc13485234ef8706683e34"
+      "sha": "e8a495fd1ea6105a4ad6e1e0ab3b5a59df5c9e45"
     },
     "src/constants/langs/sr.js": {
       "role": "locales shape",
-      "sha": "e960c7859f34f3f6e7738f0940463199efc0a7f6"
+      "sha": "ba1693a923a3328a2fc2e64342f36f3e852124bc"
     },
     "src/backend/db/users_en.jsx": {
       "role": "accounts shape",
@@ -43,7 +43,7 @@
     },
     "src/components/HintsApp/HintsData.json": {
       "role": "hints shape",
-      "sha": "f224777142e53f4ba54f34cbc00f794dee365a61"
+      "sha": "cc405d274d990ce614da950fa601c91747515faf"
     },
     "src/pages/AIContent/AIContent.json": {
       "role": "challenge2 shape",
@@ -67,7 +67,7 @@
     },
     "src/pages/Admin/Admin.jsx": {
       "role": "bot/human sampling -> manifest sampling.*",
-      "sha": "b9b0bfa7a973da8eee28cb8db841f26c932055e9"
+      "sha": "53a4b5977ac57856a783f7dc5025fba68fa1d0a1"
     },
     "src/components/PlayerOnboarding/PlayerOnboarding.jsx": {
       "role": "intro video paths -> manifest video.intro*",
@@ -99,7 +99,7 @@
     },
     "content/schema.json": {
       "role": "THE content contract",
-      "sha": "f9b677e92964787bba6a3d08c44b39dfb70e7e14"
+      "sha": "ca2816b256f1d807cea0cefbcc1bfff6d4d681bb"
     }
   }
 }

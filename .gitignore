@@ -16,3 +16,6 @@ vendor/engines/*/engine*.zip
 !vendor/engines/er3/engine-escapp.zip
 vendor/engines/*/template/
 vendor/engines/*/engine-excluded-media.json
+
+# Scratch space for one-off scripts while debugging.
+tmp/
