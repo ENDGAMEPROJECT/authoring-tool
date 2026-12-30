@@ -39,6 +39,29 @@ function rowSets(project, file, langs) {
 }
 
 /**
+ * A shape the room needs, declared by the schema: a username that has to
+ * survive being part of a web address, a video the room can play.
+ *
+ * Checked per language where the field holds one value per language — a video
+ * link is written once per language, and the wrong one can be any of them.
+ * Shared by the row fields and the room's own settings, which is the bug this
+ * was: the rule lived in one walk and the video fields are in the other.
+ */
+function checkPattern(f, v, where, out) {
+  if (!f.pattern) return;
+  const re = new RegExp(f.pattern);
+  const name = f.label ?? f.name;
+  const entries = v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v) : [[null, v]];
+  for (const [lang, value] of entries) {
+    if (value == null || value === '' || re.test(String(value))) continue;
+    const which = lang ? `"${name}" (${lang})` : `"${name}"`;
+    out.push(err(where, f.patternMessage
+      ? `${which} is "${value}". ${f.patternMessage}`
+      : `${which} is "${value}", which is not the shape this field needs.`));
+  }
+}
+
+/**
  * One field of one row. Split out of checkFields because the same rules have
  * to reach inside a list: the words of a phrase to reconstruct are fields in
  * their own right, and an empty one is as broken as an empty row.
@@ -61,13 +84,7 @@ function checkField(f, v, where, out, seen = null, rowIndex = 0) {
     if (seen.has(key)) out.push(err(where, `"${name}" is "${v}", the same as #${seen.get(key) + 1}. Each one needs to be different.`));
     else seen.set(key, rowIndex);
   }
-  /* A shape the room needs, declared by the schema: a username that has to
-     survive being part of a web address, a code that has to be six digits. */
-  if (f.pattern && !new RegExp(f.pattern).test(String(v))) {
-    out.push(err(where, f.patternMessage
-      ? `"${name}" is "${v}". ${f.patternMessage}`
-      : `"${name}" is "${v}", which is not the shape this field needs.`));
-  }
+  checkPattern(f, v, where, out);
 
   if (f.type === 'number' && Number.isFinite(Number(v))) {
     /* Only the range, and only when the value is a number at all: rooms write
@@ -135,6 +152,8 @@ function checkManifest(manifest, langs, out) {
       continue;
     }
     if (blank) continue;
+
+    checkPattern(f, v, where, out);
 
     if (f.localized && typeof v === 'object' && !Array.isArray(v)) {
       const missing = langs.filter((l) => !v[l] || !String(v[l]).trim());

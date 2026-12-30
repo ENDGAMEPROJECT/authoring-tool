@@ -184,7 +184,7 @@ export default {
         help: 'Not used yet: the current game always shows 3 cases.',
         advanced: true,
       },
-      'video.intro1': { label: 'Intro video, part 1', help: 'A link to an mp4 file, or a YouTube or Vimeo page, in each language.' },
+      'video.intro1': { label: 'Intro video, part 1', help: 'A link to an mp4 file, in each language. Not a YouTube or Vimeo page: the room waits for the video to end before it moves on, and a video page cannot tell it that.' },
       'video.intro2': { label: 'Intro video, part 2' },
       'video.explainer': { label: 'Challenge 2 video', help: 'The short teaching video players watch in challenge 2.' },
       'video.outroSuccess': { label: 'Ending video: escaped', help: 'Plays when players finish in time.' },

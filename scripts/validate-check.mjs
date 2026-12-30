@@ -98,6 +98,14 @@ const CASES = {
     ['25 · the clock is zero', (p) => { p.manifest.timer.durationMs = 0; }, 'caught'],
   ],
   er2: [
+    /* 18: the editor said YouTube and Vimeo links work. The room plays files
+       and waits for them to end, so a link was skipped in silence. */
+    ['18 · a YouTube link for the intro', (p) => {
+      p.manifest.video = { ...p.manifest.video, intro1: { en: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } };
+    }, 'caught'],
+    ['18 · an mp4 the room can play', (p) => {
+      p.manifest.video = { ...p.manifest.video, intro1: { en: 'media/intro1-en.mp4' } };
+    }, 'quiet about the box'],
     /* 23: a username is part of that account's web address. A slash opened
        an error page; # or ? hid the account, and with it the answer buttons
        players needed. */

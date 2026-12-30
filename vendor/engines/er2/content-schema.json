@@ -136,32 +136,42 @@
         "name": "video.intro1",
         "type": "videoUrl",
         "perLanguage": true,
-        "required": true
+        "required": true,
+        "pattern": "^(?!.*(?:youtube\\.com|youtu\\.be|vimeo\\.com|dailymotion\\.com)).+$",
+        "patternMessage": "The room plays video files, not video pages: it waits for the file to end before moving on, which a YouTube or Vimeo page cannot tell it. Upload the mp4, or link one you host."
       },
       {
         "name": "video.intro2",
         "type": "videoUrl",
         "perLanguage": true,
-        "required": true
+        "required": true,
+        "pattern": "^(?!.*(?:youtube\\.com|youtu\\.be|vimeo\\.com|dailymotion\\.com)).+$",
+        "patternMessage": "The room plays video files, not video pages: it waits for the file to end before moving on, which a YouTube or Vimeo page cannot tell it. Upload the mp4, or link one you host."
       },
       {
         "name": "video.explainer",
         "type": "videoUrl",
         "perLanguage": true,
         "required": true,
-        "help": "Challenge 2 educational video (was video_IA_<lang>.mp4)."
+        "help": "Challenge 2 educational video (was video_IA_<lang>.mp4).",
+        "pattern": "^(?!.*(?:youtube\\.com|youtu\\.be|vimeo\\.com|dailymotion\\.com)).+$",
+        "patternMessage": "The room plays video files, not video pages: it waits for the file to end before moving on, which a YouTube or Vimeo page cannot tell it. Upload the mp4, or link one you host."
       },
       {
         "name": "video.outroSuccess",
         "type": "videoUrl",
         "perLanguage": true,
-        "required": true
+        "required": true,
+        "pattern": "^(?!.*(?:youtube\\.com|youtu\\.be|vimeo\\.com|dailymotion\\.com)).+$",
+        "patternMessage": "The room plays video files, not video pages: it waits for the file to end before moving on, which a YouTube or Vimeo page cannot tell it. Upload the mp4, or link one you host."
       },
       {
         "name": "video.outroFail",
         "type": "videoUrl",
         "perLanguage": true,
-        "required": true
+        "required": true,
+        "pattern": "^(?!.*(?:youtube\\.com|youtu\\.be|vimeo\\.com|dailymotion\\.com)).+$",
+        "patternMessage": "The room plays video files, not video pages: it waits for the file to end before moving on, which a YouTube or Vimeo page cannot tell it. Upload the mp4, or link one you host."
       },
       {
         "name": "xapi.activityIdBase",
