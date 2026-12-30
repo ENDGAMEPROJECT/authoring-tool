@@ -1,12 +1,12 @@
 {
-  "syncedAt": "2026-12-30T00:28:34.000Z",
+  "syncedAt": "2026-12-30T00:43:51.000Z",
   "source": "TinyTitan33/lastchance@bug-fixes",
   "repo": "TinyTitan33/lastchance",
   "ref": "bug-fixes",
-  "engineRef": "built from TinyTitan33/lastchance@eadf27505c00",
+  "engineRef": "built from TinyTitan33/lastchance@2146f3ca1599",
   "escappRepo": "TinyTitan33/lastchance-escapp",
-  "escappEngineRef": "built from TinyTitan33/lastchance-escapp@d4cbb534e889",
-  "commit": "eadf27505c00",
+  "escappEngineRef": "built from TinyTitan33/lastchance-escapp@b5b1917abf5f",
+  "commit": "2146f3ca1599",
   "engineBakedBase": null,
   "files": {
     "src/i18n/locales/en.js": {
