@@ -378,14 +378,14 @@ export default function App() {
             onClick={startPreview}
             title="Play the room as it is now, in a new tab. After more changes, reload that tab to see them."
           >▶ Preview</button>
-          <button onClick={() => setIssues(validate(project))}>Validate</button>
+          <button onClick={() => setIssues(validate(project, original))}>Validate</button>
           <button disabled={!!busy} onClick={async () => {
             setBusy('Saving the project…');
             download(await saveProject(project), `${project.manifest.id || 'room'}.room.zip`);
             setBusy(null);
           }}>Save project</button>
           <button className="primary" disabled={!!busy} onClick={async () => {
-            const found = validate(project);
+            const found = validate(project, original);
             if (found.some((i) => i.severity === 'error')) { setIssues(found); setBlockedExport(true); return; }
             setBusy('Building the room…');
             setProgress(null);
