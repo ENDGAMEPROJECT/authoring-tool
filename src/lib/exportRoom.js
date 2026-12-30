@@ -263,7 +263,14 @@ ${about}`;
 
   const routerPara = hasRouter ? `
   If your host cannot rewrite unknown paths to index.html, set
-  "router": "hash" in config.json (needed for Moodle and USB delivery).` : '';
+  "router": "hash" in config.json (needed for Moodle).
+
+  These files have to be SERVED, not opened from a disk. A browser will not
+  let a page at file://... read the room's own content, so double-clicking
+  index.html leaves it loading for ever. To play from a USB stick, serve the
+  folder from the computer — for example, inside it:
+      python3 -m http.server 8000
+  then open http://localhost:8000` : '';
 
   return `${localised(project.manifest.title, project.manifest.defaultLanguage)}
 A self-hosted escape room — PUT THESE FILES ON A WEB SERVER.

@@ -221,7 +221,7 @@ export default {
         techName: 'router',
         optionLabels: {
           history: 'A normal website (most web hosts, GitHub Pages)',
-          hash: 'Moodle, a plain file server or a USB stick',
+          hash: 'Moodle, or any host that cannot rewrite unknown paths',
         },
         help: 'Not sure? Choose Moodle / file server: it works everywhere.',
       },

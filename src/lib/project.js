@@ -142,9 +142,20 @@ export async function saveProject(project) {
 export async function loadProject(fileOrBlob) {
   const zip = await JSZip.loadAsync(fileOrBlob);
 
-  // An exported room has the engine at the root and content under content/.
-  const hasContentDir = Object.keys(zip.files).some((p) => p.startsWith('content/'));
-  const prefix = hasContentDir ? 'content/' : '';
+  /* Where this zip keeps the room.
+   *
+   *   a saved project    room.json at the root
+   *   a self-host export content/room.json
+   *   an Escapp export   assets/<webapp id>/<file id>/content/room.json,
+   *                      because Escapp serves the app as an uploaded asset
+   *
+   * The last one used to be rejected — "Not an ER2 room" — while its own
+   * README told teachers to reopen it here. Find the folder instead of
+   * assuming it. */
+  const roomPath = Object.keys(zip.files)
+    .filter((p) => p === 'room.json' || p.endsWith('/content/room.json') || p === 'content/room.json')
+    .sort((a, b) => a.length - b.length)[0];
+  const prefix = roomPath ? roomPath.slice(0, roomPath.length - 'room.json'.length) : '';
 
   const readJson = async (p, fallback) => {
     const entry = zip.file(prefix + p);
@@ -172,13 +183,14 @@ export async function loadProject(fileOrBlob) {
 
   const media = {};
   await Promise.all(
-    zip.file(/^(content\/)?media\//).map(async (entry) => {
-      media[entry.name.replace(/^(content\/)?media\//, '')] = await entry.async('blob');
+    zip.file(/(^|\/)(content\/)?media\//).map(async (entry) => {
+      media[entry.name.replace(/^.*?(content\/)?media\//, '')] = await entry.async('blob');
     })
   );
 
   // config.json always sits at the zip root — it is deployment config, not content.
-  const configEntry = zip.file('config.json');
+  const appRoot = prefix.endsWith('content/') ? prefix.slice(0, -'content/'.length) : prefix;
+  const configEntry = zip.file(`${appRoot}config.json`) ?? zip.file('config.json');
   const config = configEntry
     ? JSON.parse(await configEntry.async('string'))
     : { platform: 'standalone', router: 'history' };

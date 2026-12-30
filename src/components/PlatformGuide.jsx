@@ -20,8 +20,15 @@ export default function PlatformGuide({ platform, room }) {
         </header>
         <p>
           You get a folder of files. Put it on any web space that can serve a page —
-          a school server, a university web host, Moodle, GitHub Pages, even a USB
-          stick — and share the link. Nothing else to install.
+          a school server, a university web host, Moodle, GitHub Pages — and share
+          the link. Nothing else to install.
+        </p>
+        <p className="help">
+          It has to be served, not opened from a disk: a browser refuses to read the
+          room's own files from a <code>file://</code> page, so double-clicking the
+          start file leaves it loading forever. A USB stick works if the computer
+          serves the folder (for example <code>python3 -m http.server</code> inside
+          it), not by opening it directly.
         </p>
         <dl>
           <dt>Who can play</dt>
