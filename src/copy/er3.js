@@ -128,7 +128,7 @@ export default {
         help: 'A short name used in file names, for example my-scams-room. Use lowercase letters, numbers and dashes, and give each room you make its own.',
         advanced: true,
       },
-      title: { label: 'Room title', help: 'The name of the room, in each language.' },
+      title: { label: 'Room title', help: 'The name teachers see: it labels the room in the Escapp list and in the README of the exported folder. Players never see it — the title on their screen is part of the room text.' },
       description: {
         label: 'Room description',
         help: 'A short description of the room, for example for its Escapp page. Leave an empty line between paragraphs.',
@@ -166,7 +166,6 @@ export default {
           never: 'Never wait',
         },
       },
-      'branding.logo': { label: 'Logo', help: 'Optional. Leave empty to keep the game\'s own title.' },
       'media.baseUrl': {
         label: 'Where pictures, sounds and videos load from',
         techName: 'media base URL',
