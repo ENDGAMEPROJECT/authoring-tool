@@ -49,6 +49,12 @@ const phrase = (edit) => {
 /** [name, edit, expectation] — 'caught' means Validate must report it. */
 const CASES = {
   er3: [
+    /* 47: two notes reading the same word look identical to players, and the
+       room still wants each on its own post. */
+    ['47 · two notes with the same word', (p) => {
+      p.content.locales.en.rooms.influencer.labels.gifted = 'COLLAB';
+    }, 'caught', 'stock'],
+    ['47 · the notes as they ship', (p) => {}, 'silent', 'stock'],
     /* 44: a placeholder nobody fills in reaches the player as {brackets}. */
     ['44 · a mistyped placeholder', (p) => {
       p.content.locales.en.rooms.ads.intro = 'Welcome {Friend}, you have {minuts} minutes';

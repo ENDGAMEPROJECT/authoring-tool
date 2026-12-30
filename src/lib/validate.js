@@ -449,6 +449,28 @@ function checkRule(rule, { project, original, file, lang, rows, manifest }, out)
       }
       break;
     }
+    case 'distinctValues': {
+      /* Words players tell apart by reading them. Two notes both saying
+         COLLAB are one word on two stickers, and the room still expects each
+         on its own post — so the pair can only be swapped by guessing. */
+      for (const l of manifest.languages ?? []) {
+        const group = String(rule.path).split('.').reduce(
+          (o, k) => (o == null ? undefined : o[k]), project.content[rule.file ?? 'locales']?.[l]);
+        if (!group || typeof group !== 'object') continue;
+        const seenWord = new Map();
+        for (const [key, value] of Object.entries(group)) {
+          const word = String(value ?? '').trim().toLowerCase();
+          if (!word) continue;
+          if (seenWord.has(word)) {
+            out.push(err(`${rule.title ?? where} (${l})`,
+              `${msg} "${value}" is used for both ${seenWord.get(word)} and ${key}.`));
+          } else {
+            seenWord.set(word, key);
+          }
+        }
+      }
+      break;
+    }
     case 'letterAppearsIn': {
       /* Each poster hides one letter inside its own copy, and the room
          highlights the first occurrence. A letter that is not in the text

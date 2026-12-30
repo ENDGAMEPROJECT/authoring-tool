@@ -500,20 +500,32 @@ function StringList({ value, onChange }) {
 function ImageField({ field, value, media, onChange }) {
   const [busy, setBusy] = React.useState(false);
   const [note, setNote] = React.useState(null);
+  const [problem, setProblem] = React.useState(null);
   const [broken, setBroken] = React.useState(false);
 
   const onPick = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setBusy(true);
+    setProblem(null);
     try {
       const out = await processImage(file, field.profile ?? 'post');
       /* Two different files called photo.png are two pictures, not one. */
       const name = media.free ? media.free(out.name) : out.name;
       media.put(name, out.blob);
       setNote(`${formatBytes(out.originalBytes)} → ${formatBytes(out.bytes)} · ${out.width}×${out.height} webp`
-        + (name === out.name ? '' : ` · saved as ${name}`));
+        + (name === out.name ? '' : ` · saved as ${name}`)
+        /* A GIF arrives as its first frame: the room shows a still. */
+        + (/\.gif$/i.test(file.name) ? ' · the animation is not kept, the first frame is' : ''));
       onChange(mediaRef(name));
+    } catch (err) {
+      /* An SVG, a file that is not really an image, a damaged one: the
+         browser refuses to decode it and this used to end in silence — the
+         old picture stayed and nothing said why. */
+      setNote(null);
+      setProblem(/\.svg$/i.test(file.name)
+        ? 'This editor cannot use SVG pictures. Save it as PNG or JPG and choose it again.'
+        : `This file could not be read as a picture, so nothing was changed. (${err?.message || 'unknown reason'})`);
     } finally {
       setBusy(false);
     }
@@ -526,6 +538,7 @@ function ImageField({ field, value, media, onChange }) {
         <input type="file" accept="image/*" disabled={busy} onChange={onPick} />
         <Origin value={value} media={media} />
         {broken && <p className="help warn">This image did not load. Check the URL, or upload a replacement.</p>}
+        {problem && <p className="help warn">{problem}</p>}
         {note && <p className="help">{note}</p>}
         {value && (
           <button type="button" className="danger link-button" onClick={() => { onChange(''); setNote(null); }}>

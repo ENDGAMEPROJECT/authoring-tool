@@ -61,7 +61,9 @@ export default function PlatformGuide({ platform, room }) {
           at the Universidad Politécnica de Madrid. Use the public instance at escapp.es
           or <a href="https://github.com/IGLUE-project/escapp" target="_blank" rel="noreferrer">run
           your own</a>. You import the exported file and the room appears with its
-          puzzles, answers and hints already set up.
+          puzzles and answers already set up. Hints stay inside the room, where
+          the game has its own Hints panel — Escapp's hint lists are left empty
+          on purpose, so players are not offered the same help twice.
         </p>
         <dl>
           <dt>Who can play</dt>
@@ -78,8 +80,9 @@ export default function PlatformGuide({ platform, room }) {
           </dd>
           <dt>What you learn afterwards</dt>
           <dd>
-            Escapp records it all: who solved what and when, hints asked for, time
-            taken, with a live view while the class plays and reports afterwards.
+            Escapp records it all: who solved what and when, time taken, with a
+            live view while the class plays and reports afterwards. Hints asked
+            for are not among it, because the hints are the game's own.
             No LRS to set up — and this build sends no xAPI at all.
           </dd>
         </dl>
