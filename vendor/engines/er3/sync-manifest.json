@@ -1,29 +1,29 @@
 {
-  "syncedAt": "2026-12-30T00:43:51.000Z",
+  "syncedAt": "2026-12-30T15:15:08.348Z",
   "source": "TinyTitan33/lastchance@bug-fixes",
   "repo": "TinyTitan33/lastchance",
   "ref": "bug-fixes",
-  "engineRef": "built from TinyTitan33/lastchance@2146f3ca1599",
+  "engineRef": "built from TinyTitan33/lastchance@32bbf502d69a",
   "escappRepo": "TinyTitan33/lastchance-escapp",
-  "escappEngineRef": "built from TinyTitan33/lastchance-escapp@b5b1917abf5f",
-  "commit": "2146f3ca1599",
+  "escappEngineRef": "built from TinyTitan33/lastchance-escapp@dae0236a8add",
+  "commit": "32bbf502d69a",
   "engineBakedBase": null,
   "files": {
     "src/i18n/locales/en.js": {
       "role": "locales shape (generated from the translation Sheet)",
-      "sha": "1a938037e93ff17f6923f06bf30cd1aa0b578837"
+      "sha": "36e93c6da23d125e5a89b9fa09d1f9524bb39219"
     },
     "src/i18n/locales/es.js": {
       "role": "locales shape",
-      "sha": "06f25d77b75acf884dc1364941c87fedbfe51010"
+      "sha": "dd98c0ede86dc29e803dccbce6cb97d6b92bae95"
     },
     "src/i18n/locales/fi.js": {
       "role": "locales shape",
-      "sha": "bae9b450defcd7f3cb17fb07bc54218731e37acb"
+      "sha": "a8ca92a2f23512498b2df40417a563e4fab6234a"
     },
     "src/i18n/locales/sr.js": {
       "role": "locales shape",
-      "sha": "f6e1f3d7941376ea1bc4b029d577530de838473d"
+      "sha": "1b8dd9e4e2390139c8787f7618948f20f00ea5c8"
     },
     "src/i18n/locales/characters.js": {
       "role": "per-language character names",
@@ -71,11 +71,11 @@
     },
     "src/rooms/PersuasionRoom.jsx": {
       "role": "puzzle content",
-      "sha": "072a8eacc794b054980db7472a9edf32fa91a48b"
+      "sha": "7ad08eaad9bc75dbb5ded2902af1711aaeffdf3f"
     },
     "src/rooms/RouletteCorridor.jsx": {
       "role": "puzzle content",
-      "sha": "29d9038997a6340415083a9a95a0105b86b1565b"
+      "sha": "3233719f2a079f86e8d1f73e1673df40f2a4682c"
     },
     "scripts/i18n-import.mjs": {
       "role": "how translations reach the repo",
@@ -87,7 +87,7 @@
     },
     "content/schema.json": {
       "role": "THE content contract",
-      "sha": "1a36de8df50f8e96cf5f036765604ee590624665"
+      "sha": "e7e4de6217151776b266b589227cf15ea77510f0"
     }
   }
 }

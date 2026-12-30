@@ -53,6 +53,29 @@ function checkRightWord(f, row, where, out) {
 }
 
 /**
+ * A shape the room needs, declared by the schema: a username that has to
+ * survive being part of a web address, a video the room can play.
+ *
+ * Checked per language where the field holds one value per language — a video
+ * link is written once per language, and the wrong one can be any of them.
+ * Shared by the row fields and the room's own settings, which is the bug this
+ * was: the rule lived in one walk and the video fields are in the other.
+ */
+function checkPattern(f, v, where, out) {
+  if (!f.pattern) return;
+  const re = new RegExp(f.pattern);
+  const name = f.label ?? f.name;
+  const entries = v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v) : [[null, v]];
+  for (const [lang, value] of entries) {
+    if (value == null || value === '' || re.test(String(value))) continue;
+    const which = lang ? `"${name}" (${lang})` : `"${name}"`;
+    out.push(err(where, f.patternMessage
+      ? `${which} is "${value}". ${f.patternMessage}`
+      : `${which} is "${value}", which is not the shape this field needs.`));
+  }
+}
+
+/**
  * One field of one row. Split out of checkFields because the same rules have
  * to reach inside a list: the words of a phrase to reconstruct are fields in
  * their own right, and an empty one is as broken as an empty row.
@@ -75,13 +98,7 @@ function checkField(f, v, where, out, seen = null, rowIndex = 0) {
     if (seen.has(key)) out.push(err(where, `"${name}" is "${v}", the same as #${seen.get(key) + 1}. Each one needs to be different.`));
     else seen.set(key, rowIndex);
   }
-  /* A shape the room needs, declared by the schema: a username that has to
-     survive being part of a web address, a code that has to be six digits. */
-  if (f.pattern && !new RegExp(f.pattern).test(String(v))) {
-    out.push(err(where, f.patternMessage
-      ? `"${name}" is "${v}". ${f.patternMessage}`
-      : `"${name}" is "${v}", which is not the shape this field needs.`));
-  }
+  checkPattern(f, v, where, out);
 
   if (f.type === 'number' && Number.isFinite(Number(v))) {
     /* Only the range, and only when the value is a number at all: rooms write
@@ -151,6 +168,8 @@ function checkManifest(manifest, langs, out) {
       continue;
     }
     if (blank) continue;
+
+    checkPattern(f, v, where, out);
 
     if (f.localized && typeof v === 'object' && !Array.isArray(v)) {
       const missing = langs.filter((l) => !v[l] || !String(v[l]).trim());
@@ -446,6 +465,48 @@ function checkRule(rule, { project, original, file, lang, rows, manifest }, out)
       }
       break;
     }
+    case 'printedInArtwork': {
+      /* Some words are part of a picture, not of the text: a discount code
+         printed on the photograph it belongs to. Renaming it in the caption
+         leaves the two disagreeing in front of the class, and no editor can
+         repaint the photograph. */
+      for (const l of manifest.languages ?? []) {
+        const tree = project.content[rule.file ?? 'locales']?.[l];
+        const where2 = `${rule.title ?? where} (${l})`;
+        for (const word of rule.words ?? []) {
+          const found = someText(String(rule.path).split('.').reduce(
+            (o, k) => (o == null ? undefined : o[k]), tree), (text) => text.includes(word));
+          if (!found) {
+            out.push(warn(where2,
+              `${msg} "${word}" is printed on the picture, and no text here says it any more — `
+              + `players would read one thing and see another.`));
+          }
+        }
+      }
+      break;
+    }
+    case 'distinctValues': {
+      /* Words players tell apart by reading them. Two notes both saying
+         COLLAB are one word on two stickers, and the room still expects each
+         on its own post — so the pair can only be swapped by guessing. */
+      for (const l of manifest.languages ?? []) {
+        const group = String(rule.path).split('.').reduce(
+          (o, k) => (o == null ? undefined : o[k]), project.content[rule.file ?? 'locales']?.[l]);
+        if (!group || typeof group !== 'object') continue;
+        const seenWord = new Map();
+        for (const [key, value] of Object.entries(group)) {
+          const word = String(value ?? '').trim().toLowerCase();
+          if (!word) continue;
+          if (seenWord.has(word)) {
+            out.push(err(`${rule.title ?? where} (${l})`,
+              `${msg} "${value}" is used for both ${seenWord.get(word)} and ${key}.`));
+          } else {
+            seenWord.set(word, key);
+          }
+        }
+      }
+      break;
+    }
     case 'letterAppearsIn': {
       /* Each poster hides one letter inside its own copy, and the room
          highlights the first occurrence. A letter that is not in the text
@@ -482,32 +543,6 @@ function checkRule(rule, { project, original, file, lang, rows, manifest }, out)
           out.push(err(`${where} #${i + 1}`, msg, sev));
         }
       });
-      break;
-    }
-    case 'distinctValues': {
-      const paths = rule.paths ?? [];
-      if (!paths.length) break;
-      const place = treePlace(file, paths[0]);
-      for (const l of manifest.languages ?? []) {
-        const tree = project.content[file.id]?.[l];
-        if (!tree) continue;
-        const seen = new Set();
-        let dup = false;
-        for (const p of paths) {
-          const raw = get(tree, p);
-          if (typeof raw !== 'string') continue;
-          const norm = raw.replace(/\s+/g, '').toLowerCase();
-          if (!norm) continue;
-          if (seen.has(norm)) { dup = true; break; }
-          seen.add(norm);
-        }
-        if (dup) {
-          out.push({
-            ...err(`${place.label} (${l})`, msg, sev),
-            target: place.target,
-          });
-        }
-      }
       break;
     }
     case 'readOffArtwork': {

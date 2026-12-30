@@ -49,6 +49,19 @@ const phrase = (edit) => {
 /** [name, edit, expectation] — 'caught' means Validate must report it. */
 const CASES = {
   er3: [
+    /* 48: the discount code is printed on the photograph. Renaming it in the
+       caption leaves the picture saying the old one. */
+    ['48 · a code renamed away from the picture', (p) => {
+      const inf = p.content.locales.en.rooms.influencer;
+      inf.posts = JSON.parse(JSON.stringify(inf.posts).replaceAll('MIRA20', 'SCHOOL15'));
+    }, 'warned', 'stock'],
+    ['48 · the code as the picture shows it', (p) => {}, 'silent', 'stock'],
+    /* 47: two notes reading the same word look identical to players, and the
+       room still wants each on its own post. */
+    ['47 · two notes with the same word', (p) => {
+      p.content.locales.en.rooms.influencer.labels.gifted = 'COLLAB';
+    }, 'caught', 'stock'],
+    ['47 · the notes as they ship', (p) => {}, 'silent', 'stock'],
     /* 44: a placeholder nobody fills in reaches the player as {brackets}. */
     ['44 · a mistyped placeholder', (p) => {
       p.content.locales.en.rooms.ads.intro = 'Welcome {Friend}, you have {minuts} minutes';
@@ -109,6 +122,14 @@ const CASES = {
     ['25 · the clock is zero', (p) => { p.manifest.timer.durationMs = 0; }, 'caught'],
   ],
   er2: [
+    /* 18: the editor said YouTube and Vimeo links work. The room plays files
+       and waits for them to end, so a link was skipped in silence. */
+    ['18 · a YouTube link for the intro', (p) => {
+      p.manifest.video = { ...p.manifest.video, intro1: { en: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' } };
+    }, 'caught'],
+    ['18 · an mp4 the room can play', (p) => {
+      p.manifest.video = { ...p.manifest.video, intro1: { en: 'media/intro1-en.mp4' } };
+    }, 'quiet about the box'],
     /* 23: a username is part of that account's web address. A slash opened
        an error page; # or ? hid the account, and with it the answer buttons
        players needed. */
@@ -218,10 +239,15 @@ for (const [room, cases] of Object.entries(CASES)) {
        teacher added it. The editor passes the same thing. */
     const added = validate(project, base === 'stock' ? stockRoom(room, template) : fresh())
       .filter((i) => !before.has(key(i)));
-    if (expect === 'caught') {
-      const first = added.find((i) => i.severity !== 'warning');
+    if (expect === 'caught' || expect === 'warned') {
+      /* 'caught' must block the export; 'warned' only has to be said — some
+         things are a teacher's call, like a caption that no longer matches a
+         photograph nobody can repaint. */
+      const first = expect === 'warned'
+        ? added[0]
+        : added.find((i) => i.severity !== 'warning');
       if (!first) problems.push(`${room} · ${name} — Validate says nothing`);
-      else console.log(`  ${room} · ${name}\n      → ${first.where}: ${first.message}`);
+      else console.log(`  ${room} · ${name}\n      → [${first.severity}] ${first.where}: ${first.message}`);
     } else if (expect === 'silent') {
       const errors = added.filter((i) => i.severity !== 'warning');
       if (errors.length) problems.push(`${room} · ${name} — reports "${errors[0].message.slice(0, 70)}"`);

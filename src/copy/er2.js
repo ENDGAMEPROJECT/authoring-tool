@@ -28,8 +28,7 @@ const WARNING_SIGN = (title, help) => ({ label: `Warning sign: ${title}`, help }
 
 export default {
   startBlank:
-    'No accounts, posts, phrases, cases, statements or hints: you write the challenge content yourself. The game\'s buttons, screen text and message templates are included, because the game can\'t run without them.',
-
+    "No accounts, posts or puzzles: you write everything yourself. The game's buttons and screen text are included, because the game can't run without them.",
   /* The first page a teacher sees: the order to work in. `go` lists the
      sidebar entries a step covers (for its "changed" dot); `links` are the
      buttons, as [label, sidebar entry]. */
@@ -151,7 +150,7 @@ export default {
         help: 'A short name used in file names, for example my-history-room. Use lowercase letters, numbers and dashes, and give each room you make its own.',
         advanced: true,
       },
-      title: { label: 'Room title', help: 'The name of the room, in each language.' },
+      title: { label: 'Room title', help: 'The name teachers see: it labels the room in the Escapp list and in the README of the exported folder. Players never see it — the title on their screen is part of the room text.' },
       description: {
         label: 'Room description',
         help: 'A short description of the room, for example for its Escapp page. Leave an empty line between paragraphs.',
@@ -187,7 +186,7 @@ export default {
         help: 'How many cases players get. Keep 3 for Escapp, because the Escapp version always shows 3.',
         advanced: true,
       },
-      'video.intro1': { label: 'Intro video, part 1', help: 'A link to an mp4 file, or a YouTube or Vimeo page, in each language.' },
+      'video.intro1': { label: 'Intro video, part 1', help: 'A link to an mp4 file, in each language. Not a YouTube or Vimeo page: the room waits for the video to end before it moves on, and a video page cannot tell it that.' },
       'video.intro2': { label: 'Intro video, part 2' },
       'video.explainer': { label: 'Challenge 2 video', help: 'The short teaching video players watch in challenge 2.' },
       'video.outroSuccess': { label: 'Ending video: escaped', help: 'Plays when players finish in time.' },
@@ -222,9 +221,9 @@ export default {
         techName: 'router',
         optionLabels: {
           history: 'A normal website (most web hosts, GitHub Pages)',
-          hash: 'Moodle or a web server without path rewriting',
+          hash: 'Moodle, or any host that cannot rewrite unknown paths',
         },
-        help: 'Not sure? Choose Moodle / web server without path rewriting: it works on any web server.',
+        help: 'Not sure? Choose the Moodle option: it works on any web server.',
       },
       'xapi.endpoint': {
         label: 'Learning-analytics server address',

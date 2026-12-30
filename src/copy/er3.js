@@ -99,16 +99,19 @@ export default {
       `The conversation with the friend before and after the districts, including the three test questions and their answer options ("Rounds"). The same questions are asked before and after, so you can compare what players learned. Which option is right is set on Correct answers. ${PLACEHOLDERS}`,
     testItems:
       'Which answer is right for each test question. The wording of the questions is on the Questions page; changing the right answer here changes it in every language. The other fields are only for learning-analytics reports and players don\'t see them.',
-    'locales@rooms.link':
-      `${districtIntro('District 1: players see three doors, each a link claiming to be a store, and block the fraudulent ones. Then they pick the warning signs that gave the fakes away.')}\n\n` +
-      'The web addresses of the doors and the words inside the photos cannot be changed. Keep each note matching its real door address:\n\n' +
-      'Round #1 — a: https://www.lunawear.com (real store) · b: https://www.lunawear.com-official.shop/ · c: https://www.lunawear-dealz.com\n\n' +
-      'Round #2 — a: https://theshoefactory.com (real store) · b: http://shoefactory.com · c: http://shoefactory.free\n\n' +
-      'Round #3 — a: https://magnumshop.com (real store) · b: https://rnagnumshop.com · c: https://magиumshop.com',
+    'locales@rooms.link': districtIntro(
+      "District 1: nine web addresses, and which of them is safe. The addresses themselves are "
+      + "part of how the puzzle works — they are drawn on the doors and judged by the room — so "
+      + "they are not editable here. What you can rewrite is everything said about them: the "
+      + "briefing, the notes that explain each red flag, and the hints."),
     'locales@hints.room.link': HINT_STEPS,
     'locales@rooms.roulette': districtIntro('A corridor with two prize wheels. Players investigate how each tempting offer tries to influence them. The first wheel always stops at slice 4 and the second wheel always stops at slice 8, so write the text players will land on in those slices.'),
     'locales@hints.room.rouletteInvestigation': HINT_STEPS,
-    'locales@rooms.influencer': districtIntro('District 2: billboards and influencer feeds. Players label the sponsored posts, then check which products are real. The words inside the photos cannot be changed.'),
+    'locales@rooms.influencer': districtIntro(
+      "District 2: billboards and influencer feeds. Players label the sponsored posts, then "
+      + "check which products are real. Some words are printed inside the photographs — the "
+      + "discount code MIRA20 among them — so a caption that renames one disagrees with the "
+      + "picture players are looking at."),
     'locales@hints.room.influencer': HINT_STEPS,
     'locales@rooms.algorithm': districtIntro('District 3: a giant computer turns personal data into personalised ads. Players feed it data and see how targeting works.'),
     'locales@hints.room.algorithm': HINT_STEPS,
@@ -137,7 +140,7 @@ export default {
         help: 'A short name used in file names, for example my-scams-room. Use lowercase letters, numbers and dashes, and give each room you make its own.',
         advanced: true,
       },
-      title: { label: 'Room title', help: 'The name of the room, in each language.' },
+      title: { label: 'Room title', help: 'The name teachers see: it labels the room in the Escapp list and in the README of the exported folder. Players never see it — the title on their screen is part of the room text.' },
       description: {
         label: 'Room description',
         help: 'A short description of the room, for example for its Escapp page. Leave an empty line between paragraphs.',
@@ -175,7 +178,6 @@ export default {
           never: 'Never wait',
         },
       },
-      'branding.logo': { label: 'Logo', help: 'Optional. Leave empty to keep the game\'s own title.' },
       'media.baseUrl': {
         label: 'Where pictures, sounds and videos load from',
         techName: 'media base URL',

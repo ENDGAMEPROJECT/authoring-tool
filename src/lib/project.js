@@ -142,13 +142,20 @@ export async function saveProject(project) {
 export async function loadProject(fileOrBlob) {
   const zip = await JSZip.loadAsync(fileOrBlob);
 
-  // Saved projects put room.json at the root; self-hosted exports put it under
-  // content/; Escapp exports put it under assets/1/<id>/content/.
-  const contentRoom = Object.keys(zip.files).find(
-    (p) => !zip.files[p].dir && (p === 'content/room.json' || p.endsWith('/content/room.json'))
-  );
-  const prefix = contentRoom ? contentRoom.slice(0, -'room.json'.length) : '';
-  const appPrefix = contentRoom ? contentRoom.slice(0, -'content/room.json'.length) : '';
+  /* Where this zip keeps the room.
+   *
+   *   a saved project    room.json at the root
+   *   a self-host export content/room.json
+   *   an Escapp export   assets/<webapp id>/<file id>/content/room.json,
+   *                      because Escapp serves the app as an uploaded asset
+   *
+   * The last one used to be rejected — "Not an ER2 room" — while its own
+   * README told teachers to reopen it here. Find the folder instead of
+   * assuming it. */
+  const roomPath = Object.keys(zip.files)
+    .filter((p) => p === 'room.json' || p.endsWith('/content/room.json') || p === 'content/room.json')
+    .sort((a, b) => a.length - b.length)[0];
+  const prefix = roomPath ? roomPath.slice(0, roomPath.length - 'room.json'.length) : '';
 
   const readJson = async (p, fallback) => {
     const entry = zip.file(prefix + p);
@@ -175,17 +182,15 @@ export async function loadProject(fileOrBlob) {
   }
 
   const media = {};
-  const mediaPrefix = `${prefix}media/`;
   await Promise.all(
-    Object.values(zip.files)
-      .filter((entry) => !entry.dir && entry.name.startsWith(mediaPrefix) && entry.name.length > mediaPrefix.length)
-      .map(async (entry) => {
-        media[entry.name.slice(mediaPrefix.length)] = await entry.async('blob');
-      })
+    zip.file(/(^|\/)(content\/)?media\//).map(async (entry) => {
+      media[entry.name.replace(/^.*?(content\/)?media\//, '')] = await entry.async('blob');
+    })
   );
 
-  // config.json sits in the app folder (zip root for self-hosted exports).
-  const configEntry = zip.file(`${appPrefix}config.json`);
+  // config.json always sits at the zip root — it is deployment config, not content.
+  const appRoot = prefix.endsWith('content/') ? prefix.slice(0, -'content/'.length) : prefix;
+  const configEntry = zip.file(`${appRoot}config.json`) ?? zip.file('config.json');
   const config = configEntry
     ? JSON.parse(await configEntry.async('string'))
     : zip.file('escape-room.json')

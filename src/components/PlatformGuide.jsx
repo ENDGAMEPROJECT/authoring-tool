@@ -19,10 +19,16 @@ export default function PlatformGuide({ platform, room }) {
           {platform !== 'escapp' && <span className="mode-tag">in use</span>}
         </header>
         <p>
-          You get a folder of files. Put it on a web server — a school server, a
-          university web host, Moodle or GitHub Pages — and share the link. The
-          files need a web server and will not start if opened straight from a
-          disk. Nothing else to install.
+          You get a folder of files. Put it on any web space that can serve a page —
+          a school server, a university web host, Moodle, GitHub Pages — and share
+          the link. Nothing else to install.
+        </p>
+        <p className="help">
+          It has to be served, not opened from a disk: a browser refuses to read the
+          room's own files from a <code>file://</code> page, so double-clicking the
+          start file leaves it loading forever. A USB stick works if the computer
+          serves the folder (for example <code>python3 -m http.server</code> inside
+          it), not by opening it directly.
         </p>
         <dl>
           <dt>Who can play</dt>
@@ -62,7 +68,9 @@ export default function PlatformGuide({ platform, room }) {
           at the Universidad Politécnica de Madrid. Use the public instance at escapp.es
           or <a href="https://github.com/IGLUE-project/escapp" target="_blank" rel="noreferrer">run
           your own</a>. You import the exported file and the room appears with its
-          puzzles, answers and hints already set up.
+          puzzles and answers already set up. Hints stay inside the room, where
+          the game has its own Hints panel — Escapp's hint lists are left empty
+          on purpose, so players are not offered the same help twice.
         </p>
         <dl>
           <dt>Who can play</dt>
@@ -79,8 +87,9 @@ export default function PlatformGuide({ platform, room }) {
           </dd>
           <dt>What you learn afterwards</dt>
           <dd>
-            Escapp records it all: who solved what and when, hints asked for, time
-            taken, with a live view while the class plays and reports afterwards.
+            Escapp records it all: who solved what and when, time taken, with a
+            live view while the class plays and reports afterwards. Hints asked
+            for are not among it, because the hints are the game's own.
             No LRS to set up — and this build sends no xAPI at all.
           </dd>
         </dl>

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { schema, files, fileById, isParallel, get, set, visibleFields, setActiveSchema, activeRoomId } from './lib/schema.js';
 import { mediaKey, freeMediaName } from './lib/images.js';
+import { copyFor } from './lib/teacherCopy.js';
 import { withMediaRefs, emptyProject, saveProject, loadProject, download, withManifestDefaults } from './lib/project.js';
 import { loadTemplate, loadLocaleScaffold, withFixedRows, hasTemplate } from './lib/template.js';
 import { loadSchema, roomById } from './lib/rooms.js';
@@ -148,6 +149,9 @@ export default function App() {
     setOriginal(startedFrom);
     setLang(p.manifest.languages?.[0] ?? 'en');
     setSelected(schema.teacherCopy?.startHere ? 'panel:start' : 'panel:manifest');
+    /* A new project starts with nothing said about the last one. */
+    setSeeded(null);
+    setIssues(null);
   };
 
   /** Open the page a validation issue points at, then scroll to its entry. */
@@ -201,7 +205,12 @@ export default function App() {
     setProject(null);
     setOriginal(null);
     setIssues(null);
+    /* Everything said about the room being left: a note about copying its
+       languages, read in the next room, is about work the teacher never did
+       there. */
     setSeeded(null);
+    setJump(null);
+    setBlockedExport(false);
     setRoom(null);
   };
 
@@ -599,10 +608,9 @@ function Start({ onNew, onTemplate, onOpen, onContinue, busy, theme, onToggleThe
         </div>
         <div>
           <h2>Start blank</h2>
-          <p>
-            {schema.teacherCopy?.startBlank
-              ?? 'Empty content files: you write everything yourself. The game\'s buttons and screen text are included, because the game can\'t run without them.'}
-          </p>
+          <p>{copyFor(room.id).startBlank
+            ?? "You write the room's content yourself. The game's buttons and screen text are "
+              + "included, because the game can't run without them."}</p>
           <p className="field-name">Languages</p>
           <LanguagePicker value={langs} offered={room.languages} onChange={setLangs} />
           <button disabled={!!busy} onClick={() => onNew(langs)}>
