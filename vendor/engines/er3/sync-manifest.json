@@ -1,12 +1,12 @@
 {
-  "syncedAt": "2026-12-29T23:04:49.820Z",
+  "syncedAt": "2026-12-30T00:16:05.985Z",
   "source": "ENDGAMEPROJECT/lastchance@main",
   "repo": "ENDGAMEPROJECT/lastchance",
   "ref": "main",
   "engineRef": "release:engine-0.1.0.zip",
   "escappRepo": "ENDGAMEPROJECT/lastchance-escapp",
   "escappEngineRef": "release:engine-0.1.0.zip",
-  "commit": "323a539f03c6",
+  "commit": "6e99cd26877d",
   "engineBakedBase": null,
   "files": {
     "src/i18n/locales/en.js": {
@@ -87,7 +87,7 @@
     },
     "content/schema.json": {
       "role": "THE content contract",
-      "sha": "0f9c06bf98d29e17f0107c37c7da10a84ee26cf4"
+      "sha": "cbaf48f81ba9accf66a809937423e1ce6b4e5009"
     }
   }
 }

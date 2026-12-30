@@ -1,29 +1,29 @@
 {
-  "syncedAt": "2026-12-29T23:04:39.535Z",
+  "syncedAt": "2026-12-30T00:15:50.068Z",
   "source": "ENDGAMEPROJECT/ECHO@main",
   "repo": "ENDGAMEPROJECT/ECHO",
   "ref": "main",
   "engineRef": "release:engine-0.1.0.zip",
   "escappRepo": "IGLUE-project/ECHO",
   "escappEngineRef": "release:engine-0.1.0.zip",
-  "commit": "014f0a9caafa",
+  "commit": "2ad132296a61",
   "engineBakedBase": null,
   "files": {
     "src/constants/langs/en.js": {
       "role": "locales shape",
-      "sha": "3eec8ce38622d27907fa9e86444b5949f3737ef9"
+      "sha": "3dcf08fe386d741afb10117f228d2bbe3c8da578"
     },
     "src/constants/langs/es.js": {
       "role": "locales shape",
-      "sha": "459e7972253826c9d74af9f562a7c3e11c17d2e9"
+      "sha": "41e1823fd9d12df5319e1f6124930d78f70d96d8"
     },
     "src/constants/langs/fi.js": {
       "role": "locales shape",
-      "sha": "976d5c777613f56651a38e39ab99188cf5a9d925"
+      "sha": "292c73d02f3a819193db198025209733b5047fc9"
     },
     "src/constants/langs/sr.js": {
       "role": "locales shape",
-      "sha": "ee80b41816825e7d92272375a7fbafc1960ce487"
+      "sha": "791b13b4264a40659f2f45fb532cfe38d03a0b73"
     },
     "src/backend/db/users_en.jsx": {
       "role": "accounts shape",
@@ -43,7 +43,7 @@
     },
     "src/components/HintsApp/HintsData.json": {
       "role": "hints shape",
-      "sha": "a1c8b96fae2d34cd3c2ae6f2524a79967a6e6c58"
+      "sha": "cc405d274d990ce614da950fa601c91747515faf"
     },
     "src/pages/AIContent/AIContent.json": {
       "role": "challenge2 shape",
@@ -67,7 +67,7 @@
     },
     "src/pages/Admin/Admin.jsx": {
       "role": "bot/human sampling -> manifest sampling.*",
-      "sha": "330caf6b9ee7710a37dddf3f76767fcc66874d1a"
+      "sha": "74eda8c3d2ed5c34f11a872edec57476592d2a9b"
     },
     "src/components/PlayerOnboarding/PlayerOnboarding.jsx": {
       "role": "intro video paths -> manifest video.intro*",
@@ -99,7 +99,7 @@
     },
     "content/schema.json": {
       "role": "THE content contract",
-      "sha": "3506c5e686c54abd60f3d3ad7e15ab5c7939005a"
+      "sha": "29d418ca19caddaff8260ee798b007d6535d227e"
     }
   }
 }
