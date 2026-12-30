@@ -49,6 +49,21 @@ const phrase = (edit) => {
 /** [name, edit, expectation] — 'caught' means Validate must report it. */
 const CASES = {
   er3: [
+    /* 44: a placeholder nobody fills in reaches the player as {brackets}. */
+    ['44 · a mistyped placeholder', (p) => {
+      p.content.locales.en.rooms.ads.intro = 'Welcome {Friend}, you have {minuts} minutes';
+    }, 'caught', 'stock'],
+    ['44 · the placeholders the room fills in', (p) => {
+      p.content.locales.en.rooms.ads.intro = 'Welcome {friend}, you have {minutes} minutes';
+    }, 'silent', 'stock'],
+    /* 21: the flashlight highlights the poster's letter inside the poster's
+       own words. A letter that is not there lights nothing up, while the door
+       still wants it. */
+    ['21 · a letter that is not in the poster', (p) => {
+      const posters = p.content.locales?.en?.rooms?.ads?.posters;
+      if (posters?.[1]) posters[1].letter = 'Q';
+    }, 'caught', 'stock'],
+    ['21 · the letters as they ship', (p) => {}, 'silent', 'stock'],
     /* 24: the Ads Corridor and Persuasion Lab words are spelled by the
        letters hidden in the posters. Editing the code row changed nothing,
        and nothing said so. */
@@ -83,6 +98,19 @@ const CASES = {
     ['25 · the clock is zero', (p) => { p.manifest.timer.durationMs = 0; }, 'caught'],
   ],
   er2: [
+    /* 23: a username is part of that account's web address. A slash opened
+       an error page; # or ? hid the account, and with it the answer buttons
+       players needed. */
+    ['23 · a slash in a username', (p) => {
+      p.content.accounts = Object.fromEntries((p.manifest.languages ?? []).map((l) => {
+        const row = account(); row.username = 'class/3b'; return [l, [row]];
+      }));
+    }, 'caught'],
+    ['23 · an ordinary username', (p) => {
+      p.content.accounts = Object.fromEntries((p.manifest.languages ?? []).map((l) => {
+        const row = account(); row.username = 'class_3b'; return [l, [row]];
+      }));
+    }, 'quiet about the box'],
     ['8 · the room has no title', (p) => { p.manifest.title = { en: '', es: '', fi: '', sr: '' }; }, 'caught'],
     ['8 · the room has no time limit', (p) => { p.manifest.timer.durationMs = null; }, 'caught'],
     ['8 · the login password is blank', (p) => { p.manifest.credentials.password = ''; }, 'caught'],
@@ -154,7 +182,7 @@ for (const [room, cases] of Object.entries(CASES)) {
   const fresh = () => ({ manifest: structuredClone(template), content: {}, media: {} });
 
   /* Nothing changed, nothing to fix. */
-  const stock = validate(stockRoom(room, template)).filter((i) => i.severity !== 'warning');
+  const stock = validate(stockRoom(room, template), stockRoom(room, template)).filter((i) => i.severity !== 'warning');
   if (stock.length) {
     problems.push(`${room} · the room as it ships reports ${stock.length} error(s), first: ${stock[0].where}: ${stock[0].message}`);
   } else {
@@ -173,7 +201,10 @@ for (const [room, cases] of Object.entries(CASES)) {
     const project = base === 'stock' ? stockRoom(room, template) : fresh();
     const before = base === 'stock' ? new Set(validate(project).map(key)) : baseline;
     edit(project);
-    const added = validate(project).filter((i) => !before.has(key(i)));
+    /* The original room, so a placeholder can be judged by whether the
+       teacher added it. The editor passes the same thing. */
+    const added = validate(project, base === 'stock' ? stockRoom(room, template) : fresh())
+      .filter((i) => !before.has(key(i)));
     if (expect === 'caught') {
       const first = added.find((i) => i.severity !== 'warning');
       if (!first) problems.push(`${room} · ${name} — Validate says nothing`);

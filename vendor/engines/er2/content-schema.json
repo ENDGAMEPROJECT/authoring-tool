@@ -207,7 +207,9 @@
           "name": "username",
           "type": "text",
           "required": true,
-          "unique": true
+          "unique": true,
+          "pattern": "^[^\\s/#?%\\\\]+$",
+          "patternMessage": "A username is part of the address of that account's page. Letters from any language are fine, but a slash opens an error page, # or ? hides the account from the players who need it, and a space breaks the link."
         },
         {
           "name": "firstName",

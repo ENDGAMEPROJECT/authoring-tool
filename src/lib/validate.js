@@ -61,6 +61,14 @@ function checkField(f, v, where, out, seen = null, rowIndex = 0) {
     if (seen.has(key)) out.push(err(where, `"${name}" is "${v}", the same as #${seen.get(key) + 1}. Each one needs to be different.`));
     else seen.set(key, rowIndex);
   }
+  /* A shape the room needs, declared by the schema: a username that has to
+     survive being part of a web address, a code that has to be six digits. */
+  if (f.pattern && !new RegExp(f.pattern).test(String(v))) {
+    out.push(err(where, f.patternMessage
+      ? `"${name}" is "${v}". ${f.patternMessage}`
+      : `"${name}" is "${v}", which is not the shape this field needs.`));
+  }
+
   if (f.type === 'number' && Number.isFinite(Number(v))) {
     /* Only the range, and only when the value is a number at all: rooms write
        "3k" into a like count on purpose, and that is display text, not a
@@ -158,7 +166,7 @@ function checkManifest(manifest, langs, out) {
   }
 }
 
-function checkRule(rule, { project, file, lang, rows, manifest }, out) {
+function checkRule(rule, { project, original, file, lang, rows, manifest }, out) {
   const where = file ? `${file.title}${lang ? ` (${lang})` : ''}` : 'Room settings';
   const msg = rule.message ?? rule.kind;
   // Not every rule describes something broken. A rule that declares a severity
@@ -388,6 +396,62 @@ function checkRule(rule, { project, file, lang, rows, manifest }, out) {
       });
       break;
     }
+    case 'knownPlaceholders': {
+      /* {friend} and {minutes} are filled in by the room; most other
+         placeholders are filled in by the screen that shows the line, and
+         only that screen knows them. So the test is not a list of names: it
+         is whether a placeholder was in this line before the teacher edited
+         it. A new one nobody fills in reaches the player as {brackets}. */
+      const globals = new Set(rule.supplied ?? []);
+      for (const id of (project.content.codes ?? []).map((c) => c?.id).filter(Boolean)) globals.add(`code_${id}`);
+      const forms = new Set();
+      for (const l of manifest.languages ?? []) {
+        const names = project.content[rule.file ?? 'locales']?.[l]?.names ?? {};
+        for (const character of Object.values(names)) {
+          if (character && typeof character === 'object') for (const form of Object.keys(character)) forms.add(form);
+        }
+      }
+      for (const form of forms) { globals.add(`friend_${form}`); globals.add(`player_${form}`); }
+
+      const names = (text) => [...String(text).matchAll(/\{([a-zA-Z_][\w]*)\}/g)].map((m) => m[1]);
+      for (const l of manifest.languages ?? []) {
+        const mine = project.content[rule.file ?? 'locales']?.[l];
+        const was = original?.content?.[rule.file ?? 'locales']?.[l];
+        if (!mine) continue;
+        walkStrings(mine, (text, path) => {
+          const before = new Set(names(pathValue(was, path) ?? ''));
+          for (const name of names(text)) {
+            if (globals.has(name) || before.has(name)) continue;
+            out.push(err(`${rule.title ?? where} (${l})`,
+              `"{${name}}" in ${path} is not something the room fills in, so players would see it as it is written. `
+              + `Did you mean one of ${[...globals].slice(0, 4).join(', ')}…?`));
+          }
+        });
+      }
+      break;
+    }
+    case 'letterAppearsIn': {
+      /* Each poster hides one letter inside its own copy, and the room
+         highlights the first occurrence. A letter that is not in the text
+         lights nothing up — yet the door still wants it, so the wall spells a
+         word players cannot read. */
+      for (const l of manifest.languages ?? []) {
+        const posters = String(rule.path).split('.').reduce(
+          (o, k) => (o == null ? undefined : o[k]), project.content[rule.file ?? 'locales']?.[l]);
+        if (!Array.isArray(posters)) continue;
+        posters.forEach((poster, i) => {
+          const letter = String(get(poster, rule.letterField ?? 'letter') ?? '').trim();
+          if (!letter) return;
+          const texts = (rule.textFields ?? []).map((f) => String(get(poster, f) ?? ''));
+          if (!texts.some((t) => t.toLowerCase().includes(letter.toLowerCase()))) {
+            out.push(err(`${rule.title ?? where} (${l}) #${i + 1}`,
+              `${msg} The letter is "${letter}", and it is not in this poster's ${(rule.textFields ?? []).join(' or ')}. `
+              + 'Nothing would be marked for players to read.'));
+          }
+        });
+      }
+      break;
+    }
     case 'readOffArtwork': {
       /* Some answers are printed on a picture the editor cannot redraw. The
          keypad takes whatever is typed here, so a different value locks the
@@ -443,7 +507,7 @@ function checkRule(rule, { project, file, lang, rows, manifest }, out) {
   }
 }
 
-export function validate(project) {
+export function validate(project, original = null) {
   const out = [];
   const manifest = project.manifest ?? {};
   const langs = manifest.languages ?? [];
@@ -499,7 +563,7 @@ export function validate(project) {
 
   for (const file of files) {
     if (file.shape === 'tree') {
-      for (const rule of file.rules ?? []) checkRule(rule, { project, file, rows: [], manifest }, out);
+      for (const rule of file.rules ?? []) checkRule(rule, { project, original, file, rows: [], manifest }, out);
       continue;
     }
 
@@ -509,7 +573,7 @@ export function validate(project) {
         continue;
       }
       checkFields(rows, file, label, out);
-      for (const rule of file.rules ?? []) checkRule(rule, { project, file, lang, rows, manifest }, out);
+      for (const rule of file.rules ?? []) checkRule(rule, { project, original, file, lang, rows, manifest }, out);
 
       // Localized fields must be filled in every language.
       for (const f of (file.fields ?? []).filter((x) => x.localized && x.required)) {
@@ -546,7 +610,7 @@ export function validate(project) {
   }
 
   // Manifest-level rules, then deployment config.
-  for (const rule of schemaRules()) checkRule(rule, { project, file: null, rows: [], manifest }, out);
+  for (const rule of schemaRules()) checkRule(rule, { project, original, file: null, rows: [], manifest }, out);
 
   // Bundled media must be present. An absolute URL is inherited from the
   // published original room, which is valid but worth surfacing once.
@@ -571,6 +635,26 @@ export function validate(project) {
   }
 
   return out.map((issue) => ({ ...issue, target: issue.target ?? targetOf(issue.where) }));
+}
+
+/** Every string in a tree, with its dotted path. */
+function walkStrings(node, visit, prefix = '') {
+  if (typeof node === 'string') { visit(node, prefix); return; }
+  if (Array.isArray(node)) { node.forEach((v, i) => walkStrings(v, visit, `${prefix}[${i}]`)); return; }
+  if (node && typeof node === 'object') {
+    for (const [k, v] of Object.entries(node)) walkStrings(v, visit, prefix ? `${prefix}.${k}` : k);
+  }
+}
+
+/** The value at a path walkStrings produced, in another tree. */
+function pathValue(tree, path) {
+  return String(path).split('.').reduce((o, part) => {
+    if (o == null) return undefined;
+    const m = /^(.*?)((?:\[\d+\])*)$/.exec(part);
+    let cur = m[1] ? o[m[1]] : o;
+    for (const idx of m[2].match(/\d+/g) ?? []) cur = cur?.[Number(idx)];
+    return cur;
+  }, tree);
 }
 
 /** Dotted paths of the text values in a tree that pass `test`. */
