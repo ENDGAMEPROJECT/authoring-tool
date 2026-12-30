@@ -449,6 +449,26 @@ function checkRule(rule, { project, original, file, lang, rows, manifest }, out)
       }
       break;
     }
+    case 'printedInArtwork': {
+      /* Some words are part of a picture, not of the text: a discount code
+         printed on the photograph it belongs to. Renaming it in the caption
+         leaves the two disagreeing in front of the class, and no editor can
+         repaint the photograph. */
+      for (const l of manifest.languages ?? []) {
+        const tree = project.content[rule.file ?? 'locales']?.[l];
+        const where2 = `${rule.title ?? where} (${l})`;
+        for (const word of rule.words ?? []) {
+          const found = someText(String(rule.path).split('.').reduce(
+            (o, k) => (o == null ? undefined : o[k]), tree), (text) => text.includes(word));
+          if (!found) {
+            out.push(warn(where2,
+              `${msg} "${word}" is printed on the picture, and no text here says it any more — `
+              + `players would read one thing and see another.`));
+          }
+        }
+      }
+      break;
+    }
     case 'distinctValues': {
       /* Words players tell apart by reading them. Two notes both saying
          COLLAB are one word on two stickers, and the room still expects each

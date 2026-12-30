@@ -97,11 +97,19 @@ export default {
       `The conversation with the friend before and after the districts, including the three test questions and their answer options ("Rounds"). The same questions are asked before and after, so you can compare what players learned. Which option is right is set on Correct answers. ${PLACEHOLDERS}`,
     testItems:
       'Which answer is right for each test question. The wording of the questions is on the Questions page; changing the right answer here changes it in every language. The other fields are only for learning-analytics reports and players don\'t see them.',
-    'locales@rooms.link': districtIntro('District 1: players see three doors, each a link claiming to be a store, and block the fraudulent ones. Then they pick the warning signs that gave the fakes away.'),
+    'locales@rooms.link': districtIntro(
+      "District 1: nine web addresses, and which of them is safe. The addresses themselves are "
+      + "part of how the puzzle works — they are drawn on the doors and judged by the room — so "
+      + "they are not editable here. What you can rewrite is everything said about them: the "
+      + "briefing, the notes that explain each red flag, and the hints."),
     'locales@hints.room.link': HINT_STEPS,
     'locales@rooms.roulette': districtIntro('A corridor with two prize wheels. Players investigate how each tempting offer tries to influence them.'),
     'locales@hints.room.rouletteInvestigation': HINT_STEPS,
-    'locales@rooms.influencer': districtIntro('District 2: billboards and influencer feeds. Players label the sponsored posts, then check which products are real.'),
+    'locales@rooms.influencer': districtIntro(
+      "District 2: billboards and influencer feeds. Players label the sponsored posts, then "
+      + "check which products are real. Some words are printed inside the photographs — the "
+      + "discount code MIRA20 among them — so a caption that renames one disagrees with the "
+      + "picture players are looking at."),
     'locales@hints.room.influencer': HINT_STEPS,
     'locales@rooms.algorithm': districtIntro('District 3: a giant computer turns personal data into personalised ads. Players feed it data and see how targeting works.'),
     'locales@hints.room.algorithm': HINT_STEPS,
