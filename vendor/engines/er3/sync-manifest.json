@@ -1,29 +1,29 @@
 {
-  "syncedAt": "2026-12-30T00:16:05.985Z",
+  "syncedAt": "2026-12-30T01:06:26.233Z",
   "source": "ENDGAMEPROJECT/lastchance@main",
   "repo": "ENDGAMEPROJECT/lastchance",
   "ref": "main",
   "engineRef": "release:engine-0.1.0.zip",
   "escappRepo": "ENDGAMEPROJECT/lastchance-escapp",
   "escappEngineRef": "release:engine-0.1.0.zip",
-  "commit": "6e99cd26877d",
+  "commit": "b3a1a7ef5889",
   "engineBakedBase": null,
   "files": {
     "src/i18n/locales/en.js": {
       "role": "locales shape (generated from the translation Sheet)",
-      "sha": "d50dee3dc95c4e1a80f05f0a269f24f7a28b06db"
+      "sha": "0d21c83a5617da0a4215f9c31a237d2f2bc428ff"
     },
     "src/i18n/locales/es.js": {
       "role": "locales shape",
-      "sha": "3270c8751a86ad31b6142d6b51d04caa7ba2cc77"
+      "sha": "7fe9ddf8bff2f32b84af5fa9c9bb0ba21ce35dc4"
     },
     "src/i18n/locales/fi.js": {
       "role": "locales shape",
-      "sha": "eab7ed978b5a1191916c0e5e93088cef36f08ca1"
+      "sha": "98e38feeac247049fef9c2ffc97318759f7111f7"
     },
     "src/i18n/locales/sr.js": {
       "role": "locales shape",
-      "sha": "8358d67df5f2dd49d46ad12462b8ca09022ab973"
+      "sha": "708a79db96c9796ab358677d5945abf11bf7ad23"
     },
     "src/i18n/locales/characters.js": {
       "role": "per-language character names",
@@ -87,7 +87,7 @@
     },
     "content/schema.json": {
       "role": "THE content contract",
-      "sha": "cbaf48f81ba9accf66a809937423e1ce6b4e5009"
+      "sha": "2104b92ec84111198f57bc0cbe969cf36aae880d"
     }
   }
 }
