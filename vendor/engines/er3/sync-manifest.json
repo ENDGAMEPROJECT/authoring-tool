@@ -1,11 +1,11 @@
 {
-  "syncedAt": "2026-12-30T15:16:40.000Z",
-  "source": "TinyTitan33/lastchance@bug-fixes",
-  "repo": "TinyTitan33/lastchance",
-  "ref": "bug-fixes",
-  "engineRef": "built from TinyTitan33/lastchance@25d3c6ba8966",
-  "escappRepo": "TinyTitan33/lastchance-escapp",
-  "escappEngineRef": "built from TinyTitan33/lastchance-escapp@dae0236a8add",
+  "syncedAt": "2026-12-31T01:45:56.643Z",
+  "source": "ENDGAMEPROJECT/lastchance@main",
+  "repo": "ENDGAMEPROJECT/lastchance",
+  "ref": "main",
+  "engineRef": "release:engine-0.1.0.zip",
+  "escappRepo": "ENDGAMEPROJECT/lastchance-escapp",
+  "escappEngineRef": "release:engine-0.1.0.zip",
   "commit": "25d3c6ba8966",
   "engineBakedBase": null,
   "files": {
