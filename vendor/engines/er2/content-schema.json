@@ -138,7 +138,8 @@
         "perLanguage": true,
         "required": true,
         "pattern": "^(?!.*(?:youtube\\.com|youtu\\.be|vimeo\\.com|dailymotion\\.com)).+$",
-        "patternMessage": "The room plays video files, not video pages: it waits for the file to end before moving on, which a YouTube or Vimeo page cannot tell it. Upload the mp4, or link one you host."
+        "patternMessage": "That is a hosted video rather than a file in the room. It will play, but only where the internet reaches it: it will not play from a USB stick or an offline Moodle, many school networks block these sites, and the viewer is counted by the site hosting it. Upload a video file to avoid all three.",
+        "patternSeverity": "warning"
       },
       {
         "name": "video.intro2",
@@ -146,7 +147,8 @@
         "perLanguage": true,
         "required": true,
         "pattern": "^(?!.*(?:youtube\\.com|youtu\\.be|vimeo\\.com|dailymotion\\.com)).+$",
-        "patternMessage": "The room plays video files, not video pages: it waits for the file to end before moving on, which a YouTube or Vimeo page cannot tell it. Upload the mp4, or link one you host."
+        "patternMessage": "That is a hosted video rather than a file in the room. It will play, but only where the internet reaches it: it will not play from a USB stick or an offline Moodle, many school networks block these sites, and the viewer is counted by the site hosting it. Upload a video file to avoid all three.",
+        "patternSeverity": "warning"
       },
       {
         "name": "video.explainer",
@@ -155,7 +157,8 @@
         "required": true,
         "help": "Challenge 2 educational video (was video_IA_<lang>.mp4).",
         "pattern": "^(?!.*(?:youtube\\.com|youtu\\.be|vimeo\\.com|dailymotion\\.com)).+$",
-        "patternMessage": "The room plays video files, not video pages: it waits for the file to end before moving on, which a YouTube or Vimeo page cannot tell it. Upload the mp4, or link one you host."
+        "patternMessage": "That is a hosted video rather than a file in the room. It will play, but only where the internet reaches it: it will not play from a USB stick or an offline Moodle, many school networks block these sites, and the viewer is counted by the site hosting it. Upload a video file to avoid all three.",
+        "patternSeverity": "warning"
       },
       {
         "name": "video.outroSuccess",
@@ -163,7 +166,8 @@
         "perLanguage": true,
         "required": true,
         "pattern": "^(?!.*(?:youtube\\.com|youtu\\.be|vimeo\\.com|dailymotion\\.com)).+$",
-        "patternMessage": "The room plays video files, not video pages: it waits for the file to end before moving on, which a YouTube or Vimeo page cannot tell it. Upload the mp4, or link one you host."
+        "patternMessage": "That is a hosted video rather than a file in the room. It will play, but only where the internet reaches it: it will not play from a USB stick or an offline Moodle, many school networks block these sites, and the viewer is counted by the site hosting it. Upload a video file to avoid all three.",
+        "patternSeverity": "warning"
       },
       {
         "name": "video.outroFail",
@@ -171,7 +175,8 @@
         "perLanguage": true,
         "required": true,
         "pattern": "^(?!.*(?:youtube\\.com|youtu\\.be|vimeo\\.com|dailymotion\\.com)).+$",
-        "patternMessage": "The room plays video files, not video pages: it waits for the file to end before moving on, which a YouTube or Vimeo page cannot tell it. Upload the mp4, or link one you host."
+        "patternMessage": "That is a hosted video rather than a file in the room. It will play, but only where the internet reaches it: it will not play from a USB stick or an offline Moodle, many school networks block these sites, and the viewer is counted by the site hosting it. Upload a video file to avoid all three.",
+        "patternSeverity": "warning"
       },
       {
         "name": "xapi.activityIdBase",
